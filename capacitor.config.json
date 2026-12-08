@@ -1,10 +1,18 @@
 {
-  "appId": "com.thenargroup.nardinex",
+  "appId": "com.thenartechnologies.nardinex",
   "appName": "NAR Dinex",
   "webDir": "www",
-  "bundledWebRuntime": false,
-  "android": {
-    "allowMixedContent": true,
-    "webContentsDebuggingEnabled": false
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 2500,
+      "launchAutoHide": true,
+      "backgroundColor": "#07131E",
+      "androidSplashResourceName": "splash",
+      "androidScaleType": "CENTER_CROP",
+      "showSpinner": false,
+      "splashFullScreen": true,
+      "splashImmersive": true,
+      "useDialog": true
+    }
   }
 }
