@@ -1,0 +1,10 @@
+{
+  "appId": "com.thenargroup.nardinex",
+  "appName": "NAR Dinex",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true,
+    "webContentsDebuggingEnabled": false
+  }
+}
