@@ -27,7 +27,7 @@ jobs:
       - name: Install Dependencies & Splash Plugin
         run: |
           npm install
-          npm install @capacitor/splash-screen
+          npm install @capacitor/splash-screen@6
 
       - name: Add Android Platform & Sync
         run: |
