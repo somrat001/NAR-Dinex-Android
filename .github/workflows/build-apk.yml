@@ -24,8 +24,10 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install Dependencies
-        run: npm install
+      - name: Install Dependencies & Splash Plugin
+        run: |
+          npm install
+          npm install @capacitor/splash-screen
 
       - name: Add Android Platform & Sync
         run: |
@@ -34,15 +36,34 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Apply App Icon and Splash Screen
+      - name: Force Apply App Icon and Splash Screen
         run: |
+          # Remove adaptive icon XMLs that override PNG icons
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
           rm -rf android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
-          cp -r android-res/* android/app/src/main/res/
-          if [ -f "android-res/drawable/splash_screen.png" ]; then
-            cp android-res/drawable/splash_screen.png android/app/src/main/res/drawable/splash.png
-            for dir in android/app/src/main/res/drawable-port-* android/app/src/main/res/drawable-land-*; do
-              [ -d "$dir" ] && cp android-res/drawable/splash_screen.png "$dir/splash.png"
+
+          # Find and apply ic_launcher.png everywhere
+          ICON_FILE=$(find android-res -name "ic_launcher.png" | head -n 1)
+          ROUND_FILE=$(find android-res -name "ic_launcher_round.png" | head -n 1)
+          SPLASH_FILE=$(find android-res -name "splash_screen.png" -o -name "splash.png" | head -n 1)
+
+          if [ -n "$ICON_FILE" ]; then
+            for dir in android/app/src/main/res/mipmap-*; do
+              [ -d "$dir" ] && cp "$ICON_FILE" "$dir/ic_launcher.png"
+              [ -d "$dir" ] && cp "$ICON_FILE" "$dir/ic_launcher_foreground.png"
+            done
+          fi
+
+          if [ -n "$ROUND_FILE" ]; then
+            for dir in android/app/src/main/res/mipmap-*; do
+              [ -d "$dir" ] && cp "$ROUND_FILE" "$dir/ic_launcher_round.png"
+            done
+          fi
+
+          if [ -n "$SPLASH_FILE" ]; then
+            cp "$SPLASH_FILE" android/app/src/main/res/drawable/splash.png
+            for dir in android/app/src/main/res/drawable-*; do
+              [ -d "$dir" ] && cp "$SPLASH_FILE" "$dir/splash.png"
             done
           fi
 
@@ -55,5 +76,5 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NAR-Dinex-APK
+          name: NAR-Dinex-APK-v2
           path: android/app/build/outputs/apk/debug/app-debug.apk
