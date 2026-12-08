@@ -1,0 +1,2482 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NAR Dinex — Dining Management System</title>
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- jsPDF & AutoTable -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <!-- SheetJS (XLSX) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    html.dark body {
+      background: radial-gradient(circle at top left, #072636 0%, #04131c 48%, #020a10 100%);
+      color: #f1f5f9;
+    }
+    html:not(.dark) body {
+      background: linear-gradient(135deg, #eef6f8 0%, #e4eff3 100%);
+      color: #0f172a;
+    }
+
+    .glass-card {
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    html.dark .glass-card {
+      background: linear-gradient(145deg, rgba(12, 34, 48, 0.82), rgba(6, 20, 30, 0.88));
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    }
+    html:not(.dark) .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    /* KPI Card Accents */
+    html.dark .kpi-blue { background: linear-gradient(145deg, rgba(14, 52, 92, 0.72), rgba(7, 25, 44, 0.88)); border-color: rgba(59, 130, 246, 0.32); }
+    html.dark .kpi-green { background: linear-gradient(145deg, rgba(8, 66, 52, 0.72), rgba(5, 29, 26, 0.88)); border-color: rgba(16, 185, 129, 0.35); }
+    html.dark .kpi-purple { background: linear-gradient(145deg, rgba(50, 26, 86, 0.72), rgba(20, 13, 40, 0.88)); border-color: rgba(168, 85, 247, 0.32); }
+    html.dark .kpi-amber { background: linear-gradient(145deg, rgba(82, 46, 12, 0.72), rgba(34, 20, 8, 0.88)); border-color: rgba(245, 158, 11, 0.35); }
+
+    .meal-rate-glow {
+      border: 1.5px solid rgba(0, 230, 118, 0.55) !important;
+      box-shadow: 0 0 24px rgba(0, 230, 118, 0.2), inset 0 0 18px rgba(0, 230, 118, 0.08) !important;
+    }
+
+    /* Themed Inputs */
+    html.dark .themed-input {
+      background: rgba(7, 22, 33, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #f8fafc;
+    }
+    html:not(.dark) .themed-input {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+    }
+    .themed-input:focus {
+      outline: none;
+      border-color: #00e676;
+      box-shadow: 0 0 0 2px rgba(0, 230, 118, 0.2);
+    }
+
+    /* Bottom Navigation */
+    html.dark .bottom-nav {
+      background: rgba(5, 19, 28, 0.94);
+      border-top: 1px solid rgba(56, 189, 248, 0.18);
+    }
+    html:not(.dark) .bottom-nav {
+      background: rgba(255, 255, 255, 0.95);
+      border-top: 1px solid rgba(15, 23, 42, 0.1);
+    }
+    .nav-btn.active {
+      color: #00e676;
+    }
+    html.dark .nav-btn.active {
+      background: rgba(0, 230, 118, 0.12);
+    }
+    html:not(.dark) .nav-btn.active {
+      background: rgba(16, 185, 129, 0.12);
+      color: #059669;
+    }
+  </style>
+</head>
+<body class="pb-24">
+
+  <!-- ========================================================= -->
+  <!-- TOP HEADER                                                -->
+  <!-- ========================================================= -->
+  <header class="sticky top-0 z-40 glass-card border-x-0 border-t-0 rounded-none">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('dashboard')">
+        <div class="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-[#00e676] text-xl shadow-inner">
+          <i class="fa-solid fa-utensils"></i>
+        </div>
+        <div class="border-l border-slate-500/30 pl-3">
+          <div class="flex items-baseline gap-1.5 leading-none">
+            <span class="text-xl sm:text-2xl font-extrabold tracking-tight dark:text-white text-slate-900">NAR</span>
+            <span class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#00e676]">Dinex</span>
+          </div>
+          <p class="text-[10px] sm:text-[11px] font-semibold tracking-widest uppercase text-slate-400 mt-0.5">DINING MANAGEMENT SYSTEM</p>
+        </div>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl themed-input text-xs sm:text-sm font-medium">
+          <i class="fa-regular fa-calendar text-sky-400"></i>
+          <span id="headerLiveDate">--</span>
+        </div>
+
+        <select id="modeSelector" onchange="handleModeChange(this.value)" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer focus:outline-none">
+          <option value="auto">Auto Mode</option>
+          <option value="manual">Manual Mode</option>
+        </select>
+
+        <button onclick="toggleTheme()" id="themeToggleBtn" title="Toggle Light/Dark Mode" class="w-9 h-9 rounded-xl themed-input flex items-center justify-center hover:border-emerald-400 transition">
+          <i id="themeIcon" class="fa-solid fa-moon text-sky-300"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="border-t border-slate-500/15 py-1 text-center">
+      <p class="text-[11px] sm:text-xs italic font-medium text-slate-400">Smart Dining. Accurate Accounting.</p>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- MAIN CONTENT                                              -->
+  <!-- ========================================================= -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-5 space-y-5">
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: DASHBOARD (NO ROOM MANAGEMENT HERE)               -->
+    <!-- ========================================================= -->
+    <section id="view-dashboard" class="view-section space-y-5">
+
+      <!-- Row 1: 4 Top KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <!-- Total Rooms -->
+        <div class="glass-card kpi-blue rounded-2xl p-4 flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center text-2xl shrink-0">
+            <i class="fa-solid fa-house"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-slate-400 dark:text-slate-300">Total Rooms</p>
+            <h2 id="kpiTotalRooms" class="text-2xl sm:text-3xl font-extrabold mt-0.5">0</h2>
+            <button onclick="openAddRoomPage('dashboard')" class="mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold transition">
+              <i class="fa-solid fa-plus text-[10px]"></i> Add Room
+            </button>
+          </div>
+        </div>
+
+        <!-- Total Members -->
+        <div class="glass-card kpi-green rounded-2xl p-4 flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-2xl shrink-0">
+            <i class="fa-solid fa-users"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-slate-400 dark:text-slate-300">Total Members</p>
+            <h2 id="kpiTotalMembers" class="text-2xl sm:text-3xl font-extrabold mt-0.5">0</h2>
+            <button onclick="quickAddMemberFromDashboard()" class="mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-[11px] font-bold transition">
+              <i class="fa-solid fa-plus text-[10px]"></i> Add Member
+            </button>
+          </div>
+        </div>
+
+        <!-- This Month Deposit -->
+        <div class="glass-card kpi-purple rounded-2xl p-4 flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center text-2xl shrink-0">
+            <i class="fa-solid fa-wallet"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-slate-400 dark:text-slate-300">This Month Deposit</p>
+            <h2 id="kpiTotalDeposit" class="text-2xl sm:text-3xl font-extrabold mt-0.5 truncate">৳ 0</h2>
+            <p class="text-[11px] text-slate-400 mt-1">Auto sum of all members</p>
+          </div>
+        </div>
+
+        <!-- Total Bazar Cost (with left-side Extra Cost Indicator) -->
+        <div class="glass-card kpi-amber rounded-2xl p-4 flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-2xl shrink-0">
+            <i class="fa-solid fa-basket-shopping"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-medium text-slate-400 dark:text-slate-300">Total Bazar Cost</p>
+            <h2 id="kpiTotalBazar" class="text-2xl sm:text-3xl font-extrabold mt-0.5 truncate">৳ 0</h2>
+            <div class="flex flex-wrap items-center justify-between gap-1 mt-1">
+              <p id="kpiBazarExcess" class="hidden text-[11px] font-bold text-[#ff6b6b] bg-red-500/15 px-2 py-0.5 rounded-md">Extra: ৳ 0</p>
+              <p class="text-[11px] text-slate-400">This Month (Paid + Due)</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: 3 Secondary KPI Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <!-- Total Meals -->
+        <div class="glass-card rounded-2xl p-4 flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-teal-500/20 text-teal-400 flex items-center justify-center text-2xl shrink-0">
+            <i class="fa-solid fa-utensils"></i>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-slate-400">Total Meals</p>
+            <h2 id="kpiTotalMeals" class="text-2xl sm:text-3xl font-extrabold mt-0.5">0</h2>
+            <p id="kpiTodayMealsSub" class="text-[11px] text-slate-400 mt-0.5">Today: 0 meals</p>
+          </div>
+        </div>
+
+        <!-- Current Meal Rate (Glowing Emerald) -->
+        <div class="glass-card meal-rate-glow rounded-2xl p-4 flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-emerald-500/20 text-[#00e676] flex items-center justify-center text-2xl shrink-0">
+            <i class="fa-solid fa-bolt"></i>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-emerald-400">Current Meal Rate</p>
+            <h2 id="kpiMealRate" class="text-2xl sm:text-3xl font-extrabold text-[#00e676] mt-0.5">৳ 0.00</h2>
+            <p id="kpiMealRateFormula" class="text-[11px] text-slate-400 mt-0.5">৳ 0 ÷ 0 meals</p>
+          </div>
+        </div>
+
+        <!-- Others (This Month) -->
+        <div class="glass-card rounded-2xl p-4 flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-2xl shrink-0">
+            <i class="fa-solid fa-receipt"></i>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-slate-400">Others (This Month)</p>
+            <h2 id="kpiTotalOthers" class="text-2xl sm:text-3xl font-extrabold text-cyan-400 mt-0.5">৳ 0</h2>
+            <p id="kpiOthersPerMember" class="text-[11px] text-slate-400 mt-0.5">৳ 0.00 / member</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 3: Daily Meals Chart + Members Balance -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- 7-Day Bar Chart -->
+        <div class="lg:col-span-2 glass-card rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+              <i class="fa-solid fa-chart-column text-emerald-400"></i> Daily Meals (Last 7 Days)
+            </h3>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span> Lunch</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#00e676] inline-block"></span> Dinner</span>
+            </div>
+          </div>
+          <div class="h-52 sm:h-60 w-full">
+            <canvas id="dailyMealsChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Members Balance Summary -->
+        <div class="glass-card rounded-2xl p-4 flex flex-col justify-between space-y-4">
+          <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+            <i class="fa-solid fa-scale-balanced text-amber-400"></i> Members Balance
+          </h3>
+          <div class="space-y-3 flex-1 flex flex-col justify-center">
+            <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-full bg-emerald-500/20 text-[#00e676] flex items-center justify-center"><i class="fa-solid fa-check"></i></span>
+                <span class="text-xs sm:text-sm font-medium">Member will receive</span>
+              </div>
+              <span id="balMemberReceive" class="text-base sm:text-lg font-extrabold text-[#00e676]">+৳ 0</span>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-red-500/10 border border-red-500/25 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-full bg-red-500/20 text-[#ff6b6b] flex items-center justify-center"><i class="fa-solid fa-minus"></i></span>
+                <span class="text-xs sm:text-sm font-medium">Manager will receive</span>
+              </div>
+              <span id="balManagerReceive" class="text-base sm:text-lg font-extrabold text-[#ff6b6b]">-৳ 0</span>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-400 text-center">Auto-calculated from deposits, meals &amp; others</p>
+        </div>
+      </div>
+
+      <!-- Row 4: Daily Meal Entry Summary + Others + Quick Actions -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Today's Daily Meal Entry Summary -->
+        <div class="glass-card rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm flex items-center gap-2">
+              <i class="fa-solid fa-bowl-food text-emerald-400"></i> Daily Meal Entry
+            </h3>
+            <button onclick="navigateTo('rooms')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 text-xs font-bold">
+              <i class="fa-solid fa-pen-to-square mr-1"></i> Edit
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="text-slate-400 border-b border-slate-500/20">
+                <tr>
+                  <th class="py-2">Room</th>
+                  <th class="py-2 text-center">Members</th>
+                  <th class="py-2 text-center">Lunch</th>
+                  <th class="py-2 text-center">Dinner</th>
+                  <th class="py-2 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody id="dashDailyMealTable" class="divide-y divide-slate-500/15"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Others (This Month) Tracker -->
+        <div class="glass-card rounded-2xl p-4 flex flex-col justify-between space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm flex items-center gap-2">
+              <i class="fa-solid fa-coins text-cyan-400"></i> Others (This Month)
+            </h3>
+            <button onclick="openModal('addOtherModal')" class="w-7 h-7 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold flex items-center justify-center transition">
+              <i class="fa-solid fa-plus text-xs"></i>
+            </button>
+          </div>
+          <div id="dashOthersList" class="space-y-2 max-h-44 overflow-y-auto pr-1"></div>
+          <div class="pt-2 border-t border-slate-500/20 flex items-center justify-between text-xs font-bold">
+            <span class="text-slate-400">Total Others:</span>
+            <span id="dashOthersTotal" class="text-emerald-400 text-sm">৳ 0</span>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="glass-card rounded-2xl p-4 space-y-3">
+          <h3 class="font-bold text-sm flex items-center gap-2">
+            <i class="fa-solid fa-bolt text-amber-400"></i> Quick Actions
+          </h3>
+          <div class="space-y-2.5">
+            <button onclick="exportPDF()" class="w-full py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+              <i class="fa-solid fa-file-pdf"></i> Download PDF
+            </button>
+            <button onclick="exportExcel()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+              <i class="fa-solid fa-file-excel"></i> Download Excel
+            </button>
+            <button onclick="navigateTo('reports')" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+              <i class="fa-solid fa-chart-simple"></i> View All Reports
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: ROOMS LIST                                        -->
+    <!-- ========================================================= -->
+    <section id="view-rooms" class="view-section hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold flex items-center gap-2">
+            <i class="fa-solid fa-bed text-emerald-400"></i> Room Management
+          </h2>
+          <p class="text-xs text-slate-400">Select a room to manage members and daily meals</p>
+        </div>
+        <button onclick="openAddRoomPage('rooms')" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-2 transition">
+          <i class="fa-solid fa-plus"></i> Add Room
+        </button>
+      </div>
+
+      <div id="roomsListContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- SUB-PAGE: ADD ROOM                                        -->
+    <!-- ========================================================= -->
+    <section id="view-add-room" class="view-section hidden max-w-lg mx-auto space-y-4">
+      <button onclick="navigateTo(addRoomReturnView)" class="px-3.5 py-2 rounded-xl themed-input hover:border-emerald-400 text-xs sm:text-sm font-semibold inline-flex items-center gap-2">
+        <i class="fa-solid fa-arrow-left"></i> Back
+      </button>
+
+      <div class="glass-card rounded-2xl p-6 space-y-4">
+        <h2 class="text-lg font-extrabold flex items-center gap-2">
+          <i class="fa-solid fa-door-open text-blue-400"></i> Add New Room
+        </h2>
+        <form id="addRoomForm" onsubmit="handleAddRoom(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Room Name / Number *</label>
+            <input type="text" id="inputRoomName" required placeholder="e.g. R-405" class="w-full px-3.5 py-2.5 rounded-xl themed-input text-sm" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-sm transition">
+            Save Room
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- SUB-PAGE: ROOM DETAIL (MEMBER LIST)                       -->
+    <!-- ========================================================= -->
+    <section id="view-room-detail" class="view-section hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button onclick="navigateTo('rooms')" class="px-3.5 py-2 rounded-xl themed-input hover:border-emerald-400 text-xs sm:text-sm font-semibold inline-flex items-center gap-2">
+            <i class="fa-solid fa-arrow-left"></i> Back
+          </button>
+          <div>
+            <h2 id="roomDetailTitle" class="text-lg sm:text-xl font-extrabold text-emerald-400">--</h2>
+            <p id="roomDetailSubtitle" class="text-xs text-slate-400">0 Members</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="openAddMemberPage()" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-user-plus"></i> Add Member
+          </button>
+          <button onclick="openDeleteRoomModal()" class="px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/30 text-[#ff6b6b] text-xs font-bold transition" title="Delete Room">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="roomMembersList" class="space-y-3"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- SUB-PAGE: ADD MEMBER                                      -->
+    <!-- ========================================================= -->
+    <section id="view-add-member" class="view-section hidden max-w-xl mx-auto space-y-4">
+      <button onclick="navigateTo('room-detail')" class="px-3.5 py-2 rounded-xl themed-input hover:border-emerald-400 text-xs sm:text-sm font-semibold inline-flex items-center gap-2">
+        <i class="fa-solid fa-arrow-left"></i> Back
+      </button>
+
+      <div class="glass-card rounded-2xl p-6 space-y-4">
+        <div>
+          <h2 class="text-lg font-extrabold flex items-center gap-2">
+            <i class="fa-solid fa-user-plus text-emerald-400"></i> Add Member
+          </h2>
+          <p id="addMemberRoomSubtitle" class="text-xs text-slate-400 mt-0.5">Room: --</p>
+        </div>
+
+        <form id="addMemberForm" onsubmit="handleAddMember(event)" class="space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Member Name *</label>
+              <input type="text" id="mName" required placeholder="e.g. S.A Zia" class="w-full px-3.5 py-2.5 rounded-xl themed-input text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Staff ID *</label>
+              <input type="text" id="mStaffId" required placeholder="e.g. 517636" class="w-full px-3.5 py-2.5 rounded-xl themed-input text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Designation *</label>
+              <input type="text" id="mDesignation" required placeholder="e.g. Asst. Engineer" class="w-full px-3.5 py-2.5 rounded-xl themed-input text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Section *</label>
+              <input type="text" id="mSection" required placeholder="e.g. Dairy" class="w-full px-3.5 py-2.5 rounded-xl themed-input text-sm" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Deposit Amount (৳) *</label>
+            <input type="number" id="mDeposit" required min="0" step="any" placeholder="e.g. 2000" class="w-full px-3.5 py-2.5 rounded-xl themed-input text-sm font-bold" />
+          </div>
+
+          <!-- Today's Meal Entry (+ / - Stepper + Direct Typing) -->
+          <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 space-y-3">
+            <p class="text-xs font-bold text-emerald-400 flex items-center gap-2">
+              <i class="fa-solid fa-bowl-food"></i> Today's Meal Entry (Optional)
+            </p>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Lunch</label>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="stepMealInput('mLunch', -1)" class="w-10 h-10 rounded-xl bg-red-500/20 hover:bg-red-500/35 text-[#ff6b6b] font-extrabold text-lg flex items-center justify-center shrink-0 transition">-</button>
+                  <input type="number" id="mLunch" min="0" step="1" value="0" class="w-full px-2 py-2 rounded-xl themed-input text-base font-bold text-center" />
+                  <button type="button" onclick="stepMealInput('mLunch', 1)" class="w-10 h-10 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 text-[#00e676] font-extrabold text-lg flex items-center justify-center shrink-0 transition">+</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Dinner</label>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="stepMealInput('mDinner', -1)" class="w-10 h-10 rounded-xl bg-red-500/20 hover:bg-red-500/35 text-[#ff6b6b] font-extrabold text-lg flex items-center justify-center shrink-0 transition">-</button>
+                  <input type="number" id="mDinner" min="0" step="1" value="0" class="w-full px-2 py-2 rounded-xl themed-input text-base font-bold text-center" />
+                  <button type="button" onclick="stepMealInput('mDinner', 1)" class="w-10 h-10 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 text-[#00e676] font-extrabold text-lg flex items-center justify-center shrink-0 transition">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-sm transition">
+            Save Member
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- SUB-PAGE: MEMBER DETAIL & DAILY MEAL ENTRY                -->
+    <!-- ========================================================= -->
+    <section id="view-member-detail" class="view-section hidden max-w-2xl mx-auto space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <button onclick="navigateTo('room-detail')" class="px-3.5 py-2 rounded-xl themed-input hover:border-emerald-400 text-xs sm:text-sm font-semibold inline-flex items-center gap-2">
+          <i class="fa-solid fa-arrow-left"></i> Back
+        </button>
+        <div class="flex items-center gap-2">
+          <span id="memberModeBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-400">Auto Mode</span>
+          <button onclick="openDeleteMemberModal()" class="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/30 text-[#ff6b6b] text-xs font-bold">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-5">
+        <!-- Header Info -->
+        <div class="flex items-center gap-3.5 pb-4 border-b border-slate-500/20">
+          <div class="w-14 h-14 rounded-2xl bg-blue-500/20 text-blue-400 flex items-center justify-center text-2xl shrink-0">
+            <i class="fa-solid fa-user"></i>
+          </div>
+          <div class="min-w-0">
+            <span id="mdRoomBadge" class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 text-[11px] font-bold">R-405</span>
+            <h2 id="mdDisplayName" class="text-lg sm:text-xl font-extrabold truncate mt-0.5">S.A Zia</h2>
+            <p id="mdDisplayMeta" class="text-xs text-slate-400 truncate">--</p>
+          </div>
+        </div>
+
+        <!-- Static Profile Fields (Editable in Manual Mode) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Name</label>
+            <input type="text" id="mdName" class="w-full px-3 py-2 rounded-xl themed-input text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Staff ID</label>
+            <input type="text" id="mdStaffId" class="w-full px-3 py-2 rounded-xl themed-input text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Designation</label>
+            <input type="text" id="mdDesignation" class="w-full px-3 py-2 rounded-xl themed-input text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Section</label>
+            <input type="text" id="mdSection" class="w-full px-3 py-2 rounded-xl themed-input text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Deposit (৳)</label>
+            <input type="number" id="mdDeposit" min="0" step="any" oninput="previewMemberMealCalc()" class="w-full px-3 py-2 rounded-xl themed-input text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Active Date</label>
+            <input type="text" id="mdActiveDate" readonly class="w-full px-3 py-2 rounded-xl themed-input text-sm opacity-70" />
+          </div>
+        </div>
+
+        <!-- Daily Meal Inputs (+ / - Stepper + Direct Typing) -->
+        <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 space-y-3">
+          <p class="text-xs font-bold text-emerald-400 flex items-center gap-2">
+            <i class="fa-solid fa-bowl-food"></i> Today's Meal Entry (Lunch &amp; Dinner)
+          </p>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Lunch</label>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="stepMealInput('mdLunch', -1, true)" class="w-10 h-11 rounded-xl bg-red-500/20 hover:bg-red-500/35 text-[#ff6b6b] font-extrabold text-lg flex items-center justify-center shrink-0 transition">-</button>
+                <input type="number" id="mdLunch" min="0" step="1" value="0" oninput="previewMemberMealCalc()" class="w-full px-2 py-2.5 rounded-xl themed-input text-base font-bold text-center" />
+                <button type="button" onclick="stepMealInput('mdLunch', 1, true)" class="w-10 h-11 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 text-[#00e676] font-extrabold text-lg flex items-center justify-center shrink-0 transition">+</button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Dinner</label>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="stepMealInput('mdDinner', -1, true)" class="w-10 h-11 rounded-xl bg-red-500/20 hover:bg-red-500/35 text-[#ff6b6b] font-extrabold text-lg flex items-center justify-center shrink-0 transition">-</button>
+                <input type="number" id="mdDinner" min="0" step="1" value="0" oninput="previewMemberMealCalc()" class="w-full px-2 py-2.5 rounded-xl themed-input text-base font-bold text-center" />
+                <button type="button" onclick="stepMealInput('mdDinner', 1, true)" class="w-10 h-11 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 text-[#00e676] font-extrabold text-lg flex items-center justify-center shrink-0 transition">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Auto-Calculated Preview -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-center">
+          <div class="p-3 rounded-xl themed-input">
+            <p class="text-[11px] text-slate-400">Total Meal</p>
+            <p id="mdPrevTotalMeal" class="text-base font-extrabold mt-0.5">0</p>
+          </div>
+          <div class="p-3 rounded-xl themed-input">
+            <p class="text-[11px] text-slate-400">Meal Rate</p>
+            <p id="mdPrevMealRate" class="text-base font-extrabold text-emerald-400 mt-0.5">৳ 0.00</p>
+          </div>
+          <div class="p-3 rounded-xl themed-input">
+            <p class="text-[11px] text-slate-400">Food Cost</p>
+            <p id="mdPrevCost" class="text-base font-extrabold mt-0.5">৳ 0.00</p>
+          </div>
+          <div class="p-3 rounded-xl themed-input">
+            <p class="text-[11px] text-slate-400">Others Share</p>
+            <p id="mdPrevOthers" class="text-base font-extrabold text-cyan-400 mt-0.5">৳ 0.00</p>
+          </div>
+          <div class="p-3 rounded-xl themed-input">
+            <p class="text-[11px] text-slate-400">Total Cost</p>
+            <p id="mdPrevTotalCost" class="text-base font-extrabold mt-0.5">৳ 0.00</p>
+          </div>
+          <div id="mdBalanceCard" class="p-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10">
+            <p class="text-[11px] text-slate-300">Paid or Given</p>
+            <p id="mdPrevBalance" class="text-lg font-extrabold text-[#00e676] mt-0.5">+৳ 0.00</p>
+          </div>
+        </div>
+
+        <!-- Save Button (Immediately closes page & returns to room list) -->
+        <button onclick="saveMemberMealEntry()" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 transition">
+          <i class="fa-solid fa-floppy-disk"></i> Save Meal Entry
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 3: BAZAR TAB (PARTIAL DUE, EDIT, CASH IN HAND)       -->
+    <!-- ========================================================= -->
+    <section id="view-bazar" class="view-section hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold flex items-center gap-2">
+            <i class="fa-solid fa-cart-shopping text-amber-400"></i> Daily Bazar Ledger
+          </h2>
+          <p class="text-xs text-slate-400">Full bazar cost (Paid + Due) always counts toward Meal Rate</p>
+        </div>
+        <button onclick="openAddBazarModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-2 transition">
+          <i class="fa-solid fa-plus"></i> Add Bazar
+        </button>
+      </div>
+
+      <!-- Filter Chips -->
+      <div class="flex items-center gap-2">
+        <button onclick="setBazarFilter('All')" id="bazarFilterAll" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-500 text-slate-950">All</button>
+        <button onclick="setBazarFilter('Paid')" id="bazarFilterPaid" class="px-3.5 py-1.5 rounded-full text-xs font-bold themed-input">Paid</button>
+        <button onclick="setBazarFilter('Due')" id="bazarFilterDue" class="px-3.5 py-1.5 rounded-full text-xs font-bold themed-input">Due (বাকি)</button>
+      </div>
+
+      <!-- Bazar Table -->
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm text-left whitespace-nowrap">
+            <thead class="bg-slate-800/40 text-slate-400 uppercase text-[11px]">
+              <tr>
+                <th class="py-3 px-4">Date</th>
+                <th class="py-3 px-4">Item Name</th>
+                <th class="py-3 px-4">Quantity</th>
+                <th class="py-3 px-4 text-right">Unit Rate</th>
+                <th class="py-3 px-4 text-right">Total</th>
+                <th class="py-3 px-4 text-right">Paid</th>
+                <th class="py-3 px-4 text-right">Due</th>
+                <th class="py-3 px-4 text-center">Status</th>
+                <th class="py-3 px-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="bazarTableBody" class="divide-y divide-slate-500/15"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Bottom Summary Bar: Cash in Hand & Due -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Cash in Hand (হাতে আছে)</p>
+            <div class="flex flex-wrap items-baseline gap-2.5 mt-0.5">
+              <span id="bazarCashInHand" class="text-xl sm:text-2xl font-extrabold text-[#00e676]">৳ 0</span>
+              <span id="bazarDueBadge" class="hidden text-sm sm:text-base font-extrabold text-[#ff6b6b] bg-red-500/15 border border-red-500/30 px-2.5 py-0.5 rounded-lg">-৳ 0 (Due)</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="px-3 py-2 rounded-xl themed-input">
+              <span class="text-slate-400">Total Bazar:</span>
+              <strong id="bazarBarTotal" class="text-amber-400 ml-1">৳ 0</strong>
+            </div>
+            <div class="px-3 py-2 rounded-xl themed-input">
+              <span class="text-slate-400">Total Paid:</span>
+              <strong id="bazarBarPaid" class="text-emerald-400 ml-1">৳ 0</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 4: REPORTS & PREVIOUS SAVED FILES                    -->
+    <!-- ========================================================= -->
+    <section id="view-reports" class="view-section hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold flex items-center gap-2">
+            <i class="fa-solid fa-file-lines text-sky-400"></i> Full Accounting Report
+          </h2>
+          <p class="text-xs text-slate-400">12-column live sheet &amp; 12:00 AM auto-saved history</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exportPDF()" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-file-pdf"></i> Download PDF
+          </button>
+          <button onclick="exportExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-file-excel"></i> Download Excel
+          </button>
+        </div>
+      </div>
+
+      <!-- Exact 12-Column Live Table -->
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left whitespace-nowrap">
+            <thead class="bg-slate-800/40 text-slate-400 uppercase text-[10px]">
+              <tr>
+                <th class="py-3 px-3">Room No</th>
+                <th class="py-3 px-3">Name</th>
+                <th class="py-3 px-3">Staff ID</th>
+                <th class="py-3 px-3">Designation</th>
+                <th class="py-3 px-3">Section</th>
+                <th class="py-3 px-3 text-right">Deposit</th>
+                <th class="py-3 px-3 text-center">Total Meal</th>
+                <th class="py-3 px-3 text-right">Meal Rate</th>
+                <th class="py-3 px-3 text-right">Cost</th>
+                <th class="py-3 px-3 text-right">Others</th>
+                <th class="py-3 px-3 text-right">Total Cost</th>
+                <th class="py-3 px-3 text-right">Paid or Given</th>
+              </tr>
+            </thead>
+            <tbody id="reportsTableBody" class="divide-y divide-slate-500/15"></tbody>
+          </table>
+        </div>
+
+        <!-- Mandatory 5-Item Bottom Summary Block -->
+        <div class="p-4 border-t border-slate-500/20 bg-slate-900/20">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">Report Summary</p>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
+            <div class="p-2.5 rounded-xl themed-input">
+              <p class="text-[10px] text-slate-400">Total Meal</p>
+              <p id="repSumTotalMeal" class="text-sm sm:text-base font-extrabold mt-0.5">0</p>
+            </div>
+            <div class="p-2.5 rounded-xl themed-input">
+              <p class="text-[10px] text-slate-400">Total Meal Cost</p>
+              <p id="repSumTotalMealCost" class="text-sm sm:text-base font-extrabold text-amber-400 mt-0.5">৳ 0.00</p>
+            </div>
+            <div class="p-2.5 rounded-xl themed-input">
+              <p class="text-[10px] text-slate-400">Others</p>
+              <p id="repSumOthers" class="text-sm sm:text-base font-extrabold text-cyan-400 mt-0.5">৳ 0.00</p>
+            </div>
+            <div class="p-2.5 rounded-xl themed-input">
+              <p class="text-[10px] text-slate-400">Total Cost</p>
+              <p id="repSumTotalCost" class="text-sm sm:text-base font-extrabold mt-0.5">৳ 0.00</p>
+            </div>
+            <div class="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35">
+              <p class="text-[10px] text-emerald-400 font-semibold">Meal Rate</p>
+              <p id="repSumMealRate" class="text-sm sm:text-base font-extrabold text-[#00e676] mt-0.5">৳ 0.00</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Previous Saved Files (PDF & Excel) -->
+      <div id="previousFilesSection" class="glass-card rounded-2xl p-4 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-folder-open text-amber-400 text-lg"></i>
+            <h3 class="font-bold text-sm sm:text-base">Previous Saved Files (PDF &amp; Excel)</h3>
+            <span id="savedFilesCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-400">0</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1.5">
+              <button onclick="setFileFilter('All')" id="filterFileAll" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500 text-slate-950">All</button>
+              <button onclick="setFileFilter('PDF')" id="filterFilePDF" class="px-3 py-1 rounded-full text-xs font-semibold themed-input">PDF</button>
+              <button onclick="setFileFilter('EXCEL')" id="filterFileEXCEL" class="px-3 py-1 rounded-full text-xs font-semibold themed-input">Excel</button>
+            </div>
+            <div class="relative">
+              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input type="text" id="fileSearchInput" oninput="renderSavedFilesList()" placeholder="Search file or date..." class="themed-input pl-8 pr-3 py-1.5 rounded-xl text-xs sm:text-sm w-44 sm:w-56" />
+            </div>
+          </div>
+        </div>
+
+        <div id="savedReportsContainer" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- SUB-PAGE: IN-APP FILE VIEWER (PDF & EXCEL)                -->
+    <!-- ========================================================= -->
+    <section id="view-file-viewer" class="view-section hidden space-y-4">
+      <div class="glass-card rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="navigateTo('reports')" class="px-3 py-2 rounded-xl themed-input hover:border-emerald-400 text-xs sm:text-sm font-semibold flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-arrow-left"></i> Back
+          </button>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span id="viewerTypeBadge" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase">PDF</span>
+              <h2 id="viewerFileName" class="text-sm sm:text-base font-bold truncate">--</h2>
+            </div>
+            <p id="viewerFileMeta" class="text-[11px] text-slate-400 mt-0.5">--</p>
+          </div>
+        </div>
+
+        <button onclick="downloadCurrentViewedFile()" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-download"></i> Download to Device
+        </button>
+      </div>
+
+      <!-- In-App Report Preview Card -->
+      <div class="bg-white text-slate-900 rounded-2xl shadow-2xl p-5 sm:p-7 max-w-6xl mx-auto border border-slate-200 space-y-5">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b-2 border-emerald-700 pb-4">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-emerald-800 tracking-tight">NAR Dinex — Dining Management System</h1>
+            <p class="text-xs text-slate-500 italic">Smart Dining. Accurate Accounting.</p>
+          </div>
+          <div class="text-right text-xs text-slate-600 space-y-0.5">
+            <p><strong class="text-slate-800">Report Date:</strong> <span id="viewerDate">--</span></p>
+            <p><strong class="text-slate-800">Saved At:</strong> <span id="viewerSavedAt">--</span></p>
+            <p><strong class="text-slate-800">Source:</strong> <span id="viewerSource">--</span></p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-300 rounded-lg">
+          <table class="w-full text-[11px] text-left border-collapse whitespace-nowrap">
+            <thead>
+              <tr class="bg-emerald-800 text-white">
+                <th class="py-2 px-2 border-r border-emerald-700">Room No</th>
+                <th class="py-2 px-2 border-r border-emerald-700">Name</th>
+                <th class="py-2 px-2 border-r border-emerald-700">Staff ID</th>
+                <th class="py-2 px-2 border-r border-emerald-700">Designation</th>
+                <th class="py-2 px-2 border-r border-emerald-700">Section</th>
+                <th class="py-2 px-2 border-r border-emerald-700 text-right">Deposit</th>
+                <th class="py-2 px-2 border-r border-emerald-700 text-center">Total Meal</th>
+                <th class="py-2 px-2 border-r border-emerald-700 text-right">Meal Rate</th>
+                <th class="py-2 px-2 border-r border-emerald-700 text-right">Cost</th>
+                <th class="py-2 px-2 border-r border-emerald-700 text-right">Others</th>
+                <th class="py-2 px-2 border-r border-emerald-700 text-right">Total Cost</th>
+                <th class="py-2 px-2 text-right">Paid or Given</th>
+              </tr>
+            </thead>
+            <tbody id="viewerMembersBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+
+        <!-- Mandatory 5-Item Bottom Summary Block in Viewer -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-800 mb-2.5">Report Summary</h3>
+          <div id="viewerSummaryBlock" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center"></div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+          <span>Developed by <strong>Ziaul Kabir</strong></span>
+          <span>&copy; <strong>The NAR Technologies</strong> — A Technology Division of The NAR Group</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 5: SETTINGS PAGE                                     -->
+    <!-- ========================================================= -->
+    <section id="view-settings" class="view-section hidden max-w-2xl mx-auto space-y-4">
+      <h2 class="text-lg sm:text-xl font-extrabold flex items-center gap-2">
+        <i class="fa-solid fa-gear text-slate-400"></i> Settings &amp; Information
+      </h2>
+
+      <!-- Separate Sub-Page Links -->
+      <div class="glass-card rounded-2xl divide-y divide-slate-500/20 overflow-hidden">
+        <button onclick="navigateTo('dev-info')" class="w-full p-4 flex items-center justify-between hover:bg-emerald-500/10 transition text-left">
+          <div class="flex items-center gap-3">
+            <span class="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center"><i class="fa-solid fa-code"></i></span>
+            <div>
+              <p class="font-bold text-sm">Developer Information</p>
+              <p class="text-xs text-slate-400">Ziaul Kabir — Founder &amp; Developer</p>
+            </div>
+          </div>
+          <i class="fa-solid fa-chevron-right text-slate-400"></i>
+        </button>
+
+        <button onclick="navigateTo('org-info')" class="w-full p-4 flex items-center justify-between hover:bg-emerald-500/10 transition text-left">
+          <div class="flex items-center gap-3">
+            <span class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center"><i class="fa-solid fa-building"></i></span>
+            <div>
+              <p class="font-bold text-sm">Organisation</p>
+              <p class="text-xs text-slate-400">The NAR Technologies — The NAR Group</p>
+            </div>
+          </div>
+          <i class="fa-solid fa-chevron-right text-slate-400"></i>
+        </button>
+      </div>
+
+      <!-- Data Backup & Reset -->
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <h3 class="font-bold text-sm flex items-center gap-2">
+          <i class="fa-solid fa-database text-amber-400"></i> Data Management
+        </h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button onclick="backupJSON()" class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-download"></i> Backup JSON
+          </button>
+          <label class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition">
+            <i class="fa-solid fa-upload"></i> Restore JSON
+            <input type="file" accept=".json" onchange="restoreJSON(event)" class="hidden" />
+          </label>
+          <button onclick="openModal('resetAllModal')" class="py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-trash-can"></i> Clear All Data
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- SUB-PAGE: DEVELOPER INFORMATION                           -->
+    <!-- ========================================================= -->
+    <section id="view-dev-info" class="view-section hidden max-w-xl mx-auto space-y-4">
+      <button onclick="navigateTo('settings')" class="px-3.5 py-2 rounded-xl themed-input hover:border-emerald-400 text-xs sm:text-sm font-semibold inline-flex items-center gap-2">
+        <i class="fa-solid fa-arrow-left"></i> Back
+      </button>
+
+      <div class="glass-card rounded-2xl p-6 space-y-4">
+        <div class="flex items-center gap-3 pb-3 border-b border-slate-500/20">
+          <div class="w-12 h-12 rounded-2xl bg-blue-500/20 text-blue-400 flex items-center justify-center text-xl">
+            <i class="fa-solid fa-code"></i>
+          </div>
+          <div>
+            <h2 class="text-lg font-extrabold">Developer Information</h2>
+            <p class="text-xs text-slate-400">Software Creator Profile</p>
+          </div>
+        </div>
+
+        <div class="space-y-3 text-sm">
+          <div class="flex justify-between gap-2 py-2 border-b border-slate-500/15"><span class="text-slate-400">Developer Name</span><span class="font-bold text-right">Ziaul Kabir</span></div>
+          <div class="flex justify-between gap-2 py-2 border-b border-slate-500/15"><span class="text-slate-400">Designation</span><span class="font-bold text-right">Founder &amp; Developer</span></div>
+          <div class="flex justify-between gap-2 py-2 border-b border-slate-500/15"><span class="text-slate-400">Developer Role</span><span class="font-bold text-right">Software Developer</span></div>
+          <div class="flex justify-between gap-2 py-2 border-b border-slate-500/15"><span class="text-slate-400">Country</span><span class="font-bold text-right">Bangladesh</span></div>
+          <div class="flex justify-between gap-2 py-2"><span class="text-slate-400">Product Developed</span><span class="font-bold text-emerald-400 text-right">NAR Dinex -- Dining Management System</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- SUB-PAGE: ORGANISATION                                    -->
+    <!-- ========================================================= -->
+    <section id="view-org-info" class="view-section hidden max-w-xl mx-auto space-y-4">
+      <button onclick="navigateTo('settings')" class="px-3.5 py-2 rounded-xl themed-input hover:border-emerald-400 text-xs sm:text-sm font-semibold inline-flex items-center gap-2">
+        <i class="fa-solid fa-arrow-left"></i> Back
+      </button>
+
+      <div class="glass-card rounded-2xl p-6 space-y-4">
+        <div class="flex items-center gap-3 pb-3 border-b border-slate-500/20">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl">
+            <i class="fa-solid fa-building"></i>
+          </div>
+          <div>
+            <h2 class="text-lg font-extrabold">Organisation</h2>
+            <p class="text-xs text-slate-400">Corporate &amp; Copyright Details</p>
+          </div>
+        </div>
+
+        <div class="space-y-3 text-sm">
+          <div class="flex justify-between gap-2 py-2 border-b border-slate-500/15"><span class="text-slate-400">Organisation Name</span><span class="font-bold text-right">The NAR Technologies</span></div>
+          <div class="flex justify-between gap-2 py-2 border-b border-slate-500/15"><span class="text-slate-400">Division</span><span class="font-bold text-right">A Technology Division of The NAR Group</span></div>
+          <div class="flex justify-between gap-2 py-2 border-b border-slate-500/15"><span class="text-slate-400">Organisation Type</span><span class="font-bold text-right">Technology &amp; Business Group</span></div>
+          <div class="flex justify-between gap-2 py-2 border-b border-slate-500/15"><span class="text-slate-400">Copyright Owner</span><span class="font-bold text-right">The NAR Technologies</span></div>
+          <div class="flex justify-between gap-2 py-2 border-b border-slate-500/15"><span class="text-slate-400">Established</span><span class="font-bold text-right">2025</span></div>
+          <div class="flex justify-between gap-2 py-2"><span class="text-slate-400">Tagline</span><span class="font-bold text-emerald-400 text-right">One Group. Endless Possibilities.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="pt-4 pb-6 text-center text-xs text-slate-400">
+      Developed by <span class="font-semibold text-slate-300 dark:text-slate-200 text-slate-700">Ziaul Kabir</span> | &copy; <span class="font-semibold text-emerald-400">The NAR Technologies</span>
+    </footer>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- BOTTOM NAVIGATION BAR                                     -->
+  <!-- ========================================================= -->
+  <nav class="bottom-nav fixed bottom-0 left-0 right-0 z-40">
+    <div class="max-w-3xl mx-auto grid grid-cols-5 gap-1 px-2 py-2">
+      <button onclick="navigateTo('dashboard')" id="nav-dashboard" class="nav-btn active flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition">
+        <i class="fa-solid fa-house text-base mb-0.5"></i> Dashboard
+      </button>
+      <button onclick="navigateTo('rooms')" id="nav-rooms" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold text-slate-400 transition">
+        <i class="fa-solid fa-bed text-base mb-0.5"></i> Rooms
+      </button>
+      <button onclick="navigateTo('bazar')" id="nav-bazar" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold text-slate-400 transition">
+        <i class="fa-solid fa-cart-shopping text-base mb-0.5"></i> Bazar
+      </button>
+      <button onclick="navigateTo('reports')" id="nav-reports" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold text-slate-400 transition">
+        <i class="fa-solid fa-file-lines text-base mb-0.5"></i> Reports
+      </button>
+      <button onclick="navigateTo('settings')" id="nav-settings" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold text-slate-400 transition">
+        <i class="fa-solid fa-gear text-base mb-0.5"></i> Settings
+      </button>
+    </div>
+  </nav>
+
+  <!-- ========================================================= -->
+  <!-- MODALS                                                    -->
+  <!-- ========================================================= -->
+
+  <!-- Add / Edit Bazar Modal -->
+  <div id="addBazarModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl p-5 w-full max-w-md space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="bazarModalTitle" class="font-bold text-base flex items-center gap-2"><i class="fa-solid fa-basket-shopping text-amber-400"></i> Add Bazar Entry</h3>
+        <button onclick="closeModal('addBazarModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="addBazarForm" onsubmit="handleSaveBazar(event)" class="space-y-3">
+        <input type="hidden" id="bzEditId" value="" />
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Date *</label>
+          <input type="date" id="bzDate" required class="w-full px-3 py-2 rounded-xl themed-input text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Item Name *</label>
+          <input type="text" id="bzItem" required placeholder="e.g. Rice, Chicken, Oil" class="w-full px-3 py-2 rounded-xl themed-input text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Quantity</label>
+            <input type="text" id="bzQty" oninput="autoCalcBazarTotal()" placeholder="e.g. 5 kg" class="w-full px-3 py-2 rounded-xl themed-input text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Unit Rate (Optional)</label>
+            <input type="number" id="bzRate" min="0" step="any" oninput="autoCalcBazarTotal()" placeholder="e.g. 75" class="w-full px-3 py-2 rounded-xl themed-input text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Total Amount (৳) *</label>
+          <input type="number" id="bzTotal" required min="0" step="any" oninput="syncDueAmountField()" placeholder="e.g. 12000" class="w-full px-3 py-2 rounded-xl themed-input text-sm font-bold" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Payment Status</label>
+            <select id="bzStatus" onchange="handleBazarStatusChange()" class="w-full px-3 py-2 rounded-xl themed-input text-sm">
+              <option value="Paid">Paid</option>
+              <option value="Due">Due (বাকি)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Due Amount (৳)</label>
+            <input type="number" id="bzDueAmount" min="0" step="any" value="0" placeholder="e.g. 2000" class="w-full px-3 py-2 rounded-xl themed-input text-sm font-bold" />
+          </div>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="closeModal('addBazarModal')" class="flex-1 py-2.5 rounded-xl themed-input text-sm font-semibold">Cancel</button>
+          <button type="submit" id="bzSubmitBtn" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm">Save Bazar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Others Expense Modal -->
+  <div id="addOtherModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl p-5 w-full max-w-sm space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2"><i class="fa-solid fa-receipt text-cyan-400"></i> Add Other Expense</h3>
+        <button onclick="closeModal('addOtherModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="addOtherForm" onsubmit="handleAddOther(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Reason *</label>
+          <input type="text" id="othReason" required placeholder="e.g. Gas, Cleaning, Tea" class="w-full px-3 py-2 rounded-xl themed-input text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Amount (৳) *</label>
+          <input type="number" id="othAmount" required min="0" step="any" placeholder="e.g. 500" class="w-full px-3 py-2 rounded-xl themed-input text-sm" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-sm">Add Expense</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Room Modal -->
+  <div id="deleteRoomModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl p-5 w-full max-w-sm space-y-4 text-center">
+      <i class="fa-solid fa-triangle-exclamation text-[#ff6b6b] text-3xl"></i>
+      <h3 class="font-bold text-base">Delete Room?</h3>
+      <p class="text-xs text-slate-400">This will remove the room and all members assigned to it.</p>
+      <div class="flex gap-2">
+        <button onclick="closeModal('deleteRoomModal')" class="flex-1 py-2 rounded-xl themed-input text-sm font-semibold">Cancel</button>
+        <button onclick="confirmDeleteRoom()" class="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Member Modal -->
+  <div id="deleteMemberModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl p-5 w-full max-w-sm space-y-4 text-center">
+      <i class="fa-solid fa-user-xmark text-[#ff6b6b] text-3xl"></i>
+      <h3 class="font-bold text-base">Delete Member?</h3>
+      <p class="text-xs text-slate-400">This will permanently remove this member from the room.</p>
+      <div class="flex gap-2">
+        <button onclick="closeModal('deleteMemberModal')" class="flex-1 py-2 rounded-xl themed-input text-sm font-semibold">Cancel</button>
+        <button onclick="confirmDeleteMember()" class="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Saved File Modal -->
+  <div id="deleteFileModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl p-5 w-full max-w-sm space-y-4 text-center">
+      <i class="fa-solid fa-file-circle-xmark text-[#ff6b6b] text-3xl"></i>
+      <h3 class="font-bold text-base">Delete Saved File?</h3>
+      <p id="deleteFileModalDesc" class="text-xs text-slate-400">Remove this file from Previous Saved Files?</p>
+      <div class="flex gap-2">
+        <button onclick="closeModal('deleteFileModal')" class="flex-1 py-2 rounded-xl themed-input text-sm font-semibold">Cancel</button>
+        <button onclick="confirmDeleteSavedFile()" class="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clear All Data Modal -->
+  <div id="resetAllModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl p-5 w-full max-w-sm space-y-4 text-center">
+      <i class="fa-solid fa-triangle-exclamation text-[#ff6b6b] text-3xl"></i>
+      <h3 class="font-bold text-base">Clear All Data?</h3>
+      <p class="text-xs text-slate-400">All rooms, members, meals, bazar, others, and saved files will be permanently erased.</p>
+      <div class="flex gap-2">
+        <button onclick="closeModal('resetAllModal')" class="flex-1 py-2 rounded-xl themed-input text-sm font-semibold">Cancel</button>
+        <button onclick="confirmResetAllData()" class="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold">Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="fixed bottom-20 right-4 z-50 hidden max-w-sm glass-card border-emerald-400/50 rounded-xl px-4 py-3 shadow-2xl flex items-center gap-3">
+    <i class="fa-solid fa-circle-check text-[#00e676]"></i>
+    <span id="toastMessage" class="text-xs sm:text-sm font-medium flex-1">Saved!</span>
+    <button id="toastActionBtn" class="hidden px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 text-xs font-extrabold">View</button>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION LOGIC                                         -->
+  <!-- ========================================================= -->
+  <script>
+    const STORAGE_KEY = 'nar_dinex_v4_state';
+
+    function getTodayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatDisplayDate(iso) {
+      if (!iso) return '--';
+      const [y, m, d] = iso.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', weekday: 'short' });
+    }
+
+    function fmtNum(val, dec = 2) {
+      return Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    // Zero Default Data State
+    function createEmptyState() {
+      return {
+        activeDate: getTodayISO(),
+        mode: 'auto',
+        theme: 'dark',
+        rooms: [],
+        members: [],
+        meals: {},      // { 'YYYY-MM-DD': { [memberId]: { lunch: 0, dinner: 0 } } }
+        bazar: [],      // { id, date, item, qty, rate, total, dueAmount, status }
+        others: [],     // { id, reason, amount }
+        savedFiles: []  // { id, fileName, fileType, savedAt, reportDate, source, summary, memberRows, bazarRows }
+      };
+    }
+
+    let state = (() => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return { ...createEmptyState(), ...JSON.parse(raw) };
+      } catch (e) { console.error('Failed to load state:', e); }
+      return createEmptyState();
+    })();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) { console.error('Failed to save state:', e); }
+    }
+
+    // UI State
+    let currentView = 'dashboard';
+    let addRoomReturnView = 'rooms';
+    let currentRoomId = null;
+    let currentMemberId = null;
+    let bazarFilter = 'All';
+    let fileFilter = 'All';
+    let activeViewedFileId = null;
+    let pendingDeleteFileId = null;
+    let mealsChart = null;
+    let toastTimer = null;
+
+    // ==================== CORE ACCOUNTING ENGINE ====================
+    function calculateAccounting() {
+      const totalRooms = state.rooms.length;
+      const totalMembers = state.members.length;
+      const totalDeposit = state.members.reduce((sum, m) => sum + Number(m.deposit || 0), 0);
+      const totalBazar = state.bazar.reduce((sum, b) => sum + Number(b.total || 0), 0);
+
+      let totalDueBazar = 0;
+      let totalPaidBazar = 0;
+      state.bazar.forEach(b => {
+        const tot = Number(b.total || 0);
+        const due = b.dueAmount !== undefined
+          ? Math.min(tot, Math.max(0, Number(b.dueAmount || 0)))
+          : (b.status === 'Due' ? tot : 0);
+        totalDueBazar += due;
+        totalPaidBazar += Math.max(0, tot - due);
+      });
+
+      const cashInHand = totalDeposit - totalPaidBazar;
+      const excessBazar = totalBazar > totalDeposit ? (totalBazar - totalDeposit) : 0;
+
+      const totalOthers = state.others.reduce((sum, o) => sum + Number(o.amount || 0), 0);
+      const othersPerMember = totalMembers > 0 ? totalOthers / totalMembers : 0;
+
+      const memberMealMap = {};
+      state.members.forEach(m => { memberMealMap[m.id] = 0; });
+
+      let totalMeals = 0;
+      Object.values(state.meals || {}).forEach(dayObj => {
+        Object.entries(dayObj || {}).forEach(([mId, entry]) => {
+          const count = Number(entry.lunch || 0) + Number(entry.dinner || 0);
+          if (memberMealMap[mId] !== undefined) {
+            memberMealMap[mId] += count;
+            totalMeals += count;
+          }
+        });
+      });
+
+      let todayMeals = 0;
+      const todayObj = (state.meals && state.meals[state.activeDate]) || {};
+      Object.entries(todayObj).forEach(([mId, entry]) => {
+        if (memberMealMap[mId] !== undefined) {
+          todayMeals += Number(entry.lunch || 0) + Number(entry.dinner || 0);
+        }
+      });
+
+      const currentMealRate = totalMeals > 0 ? totalBazar / totalMeals : 0;
+
+      let totalMemberReceive = 0;
+      let totalManagerReceive = 0;
+
+      const memberStats = state.members.map(m => {
+        const room = state.rooms.find(r => r.id === m.roomId);
+        const mMeals = memberMealMap[m.id] || 0;
+        const cost = mMeals * currentMealRate;
+        const totalCost = cost + othersPerMember;
+        const paidOrGiven = Number(m.deposit || 0) - totalCost;
+
+        if (paidOrGiven >= 0) totalMemberReceive += paidOrGiven;
+        else totalManagerReceive += Math.abs(paidOrGiven);
+
+        return {
+          id: m.id,
+          roomId: m.roomId,
+          roomNo: room ? room.name : '-',
+          name: m.name,
+          staffId: m.staffId,
+          designation: m.designation,
+          section: m.section,
+          deposit: Number(m.deposit || 0),
+          totalMeals: mMeals,
+          mealRate: currentMealRate,
+          cost,
+          others: othersPerMember,
+          totalCost,
+          paidOrGiven
+        };
+      });
+
+      const totalMealCost = memberStats.reduce((s, m) => s + m.cost, 0);
+      const grandTotalCost = totalMealCost + totalOthers;
+
+      return {
+        totalRooms,
+        totalMembers,
+        totalDeposit,
+        totalBazar,
+        totalPaidBazar,
+        totalDueBazar,
+        cashInHand,
+        excessBazar,
+        totalOthers,
+        othersPerMember,
+        totalMeals,
+        todayMeals,
+        currentMealRate,
+        totalMealCost,
+        grandTotalCost,
+        totalMemberReceive,
+        totalManagerReceive,
+        memberStats
+      };
+    }
+
+    // ==================== NAVIGATION ====================
+    function navigateTo(viewName) {
+      currentView = viewName;
+      document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) target.classList.remove('hidden');
+
+      const navMap = {
+        'dashboard': 'dashboard',
+        'rooms': 'rooms',
+        'add-room': 'rooms',
+        'room-detail': 'rooms',
+        'add-member': 'rooms',
+        'member-detail': 'rooms',
+        'bazar': 'bazar',
+        'reports': 'reports',
+        'file-viewer': 'reports',
+        'settings': 'settings',
+        'dev-info': 'settings',
+        'org-info': 'settings'
+      };
+      const activeTab = navMap[viewName] || 'dashboard';
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('active');
+        btn.classList.add('text-slate-400');
+      });
+      const activeBtn = document.getElementById(`nav-${activeTab}`);
+      if (activeBtn) {
+        activeBtn.classList.add('active');
+        activeBtn.classList.remove('text-slate-400');
+      }
+
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openAddRoomPage(returnTo = 'rooms') {
+      addRoomReturnView = returnTo;
+      document.getElementById('addRoomForm').reset();
+      navigateTo('add-room');
+    }
+
+    function openRoomDetail(roomId) {
+      currentRoomId = roomId;
+      navigateTo('room-detail');
+    }
+
+    function openAddMemberPage() {
+      const room = state.rooms.find(r => r.id === currentRoomId);
+      document.getElementById('addMemberRoomSubtitle').textContent = room ? `Room: ${room.name}` : '';
+      document.getElementById('addMemberForm').reset();
+      document.getElementById('mLunch').value = 0;
+      document.getElementById('mDinner').value = 0;
+      navigateTo('add-member');
+    }
+
+    function quickAddMemberFromDashboard() {
+      if (state.rooms.length === 0) {
+        showToast('Please add a room first');
+        openAddRoomPage('dashboard');
+        return;
+      }
+      currentRoomId = state.rooms[0].id;
+      openAddMemberPage();
+    }
+
+    function openMemberDetail(memberId) {
+      currentMemberId = memberId;
+      navigateTo('member-detail');
+    }
+
+    // ==================== THEME & MODE ====================
+    function applyTheme() {
+      const html = document.documentElement;
+      const icon = document.getElementById('themeIcon');
+      if (state.theme === 'dark') {
+        html.classList.add('dark');
+        icon.className = 'fa-solid fa-moon text-sky-300';
+      } else {
+        html.classList.remove('dark');
+        icon.className = 'fa-solid fa-sun text-amber-500';
+      }
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+      renderChart();
+    }
+
+    function handleModeChange(val) {
+      state.mode = val;
+      saveState();
+      if (currentView === 'member-detail') renderMemberDetail();
+      showToast(`Switched to ${val === 'auto' ? 'Auto Mode' : 'Manual Mode'}`);
+    }
+
+    // ==================== RENDER ALL ====================
+    function renderAll() {
+      document.getElementById('headerLiveDate').textContent = formatDisplayDate(state.activeDate);
+      document.getElementById('modeSelector').value = state.mode;
+
+      const acc = calculateAccounting();
+
+      if (currentView === 'dashboard') renderDashboard(acc);
+      if (currentView === 'rooms') renderRoomsList();
+      if (currentView === 'room-detail') renderRoomDetail(acc);
+      if (currentView === 'member-detail') renderMemberDetail();
+      if (currentView === 'bazar') renderBazarTable();
+      if (currentView === 'reports') renderReports(acc);
+    }
+
+    // ==================== DASHBOARD RENDER ====================
+    function renderDashboard(acc) {
+      document.getElementById('kpiTotalRooms').textContent = acc.totalRooms;
+      document.getElementById('kpiTotalMembers').textContent = acc.totalMembers;
+      document.getElementById('kpiTotalDeposit').textContent = `৳ ${fmtNum(acc.totalDeposit, 0)}`;
+      document.getElementById('kpiTotalBazar').textContent = `৳ ${fmtNum(acc.totalBazar, 0)}`;
+
+      // Extra cost indicator on Total Bazar Cost card
+      const excessEl = document.getElementById('kpiBazarExcess');
+      if (acc.excessBazar > 0) {
+        excessEl.textContent = `Extra: ৳ ${fmtNum(acc.excessBazar, 0)}`;
+        excessEl.classList.remove('hidden');
+      } else {
+        excessEl.classList.add('hidden');
+      }
+
+      document.getElementById('kpiTotalMeals').textContent = acc.totalMeals;
+      document.getElementById('kpiTodayMealsSub').textContent = `Today: ${acc.todayMeals} meals`;
+      document.getElementById('kpiMealRate').textContent = `৳ ${acc.currentMealRate.toFixed(2)}`;
+      document.getElementById('kpiMealRateFormula').textContent = `৳ ${fmtNum(acc.totalBazar, 0)} ÷ ${acc.totalMeals} meals`;
+      document.getElementById('kpiTotalOthers').textContent = `৳ ${fmtNum(acc.totalOthers, 0)}`;
+      document.getElementById('kpiOthersPerMember').textContent = `৳ ${acc.othersPerMember.toFixed(2)} / member`;
+
+      document.getElementById('balMemberReceive').textContent = `+৳ ${fmtNum(acc.totalMemberReceive, 0)}`;
+      document.getElementById('balManagerReceive').textContent = `-৳ ${fmtNum(acc.totalManagerReceive, 0)}`;
+
+      // Today's Daily Meal Entry Summary Table
+      const dailyTable = document.getElementById('dashDailyMealTable');
+      dailyTable.innerHTML = '';
+      if (state.rooms.length === 0) {
+        dailyTable.innerHTML = `<tr><td colspan="5" class="py-5 text-center text-slate-400">No rooms added yet</td></tr>`;
+      } else {
+        const todayObj = (state.meals && state.meals[state.activeDate]) || {};
+        state.rooms.slice(0, 6).forEach(r => {
+          const rMembers = state.members.filter(m => m.roomId === r.id);
+          let l = 0, d = 0;
+          rMembers.forEach(m => {
+            const e = todayObj[m.id];
+            if (e) { l += Number(e.lunch || 0); d += Number(e.dinner || 0); }
+          });
+          dailyTable.innerHTML += `
+            <tr onclick="openRoomDetail('${r.id}')" class="cursor-pointer hover:bg-emerald-500/10 transition">
+              <td class="py-2 font-bold text-emerald-400">${r.name}</td>
+              <td class="py-2 text-center">${rMembers.length}</td>
+              <td class="py-2 text-center text-blue-400 font-semibold">${l}</td>
+              <td class="py-2 text-center text-emerald-400 font-semibold">${d}</td>
+              <td class="py-2 text-right font-bold">${l + d}</td>
+            </tr>
+          `;
+        });
+      }
+
+      // Others List
+      const othList = document.getElementById('dashOthersList');
+      othList.innerHTML = '';
+      if (state.others.length === 0) {
+        othList.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">No other expenses added</p>`;
+      } else {
+        state.others.forEach(o => {
+          othList.innerHTML += `
+            <div class="flex items-center justify-between text-xs p-2 rounded-xl themed-input">
+              <span class="font-medium truncate">${o.reason}</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-bold text-cyan-400">৳ ${fmtNum(o.amount, 0)}</span>
+                <button onclick="deleteOther('${o.id}')" class="text-[#ff6b6b] hover:opacity-80"><i class="fa-solid fa-trash text-[11px]"></i></button>
+              </div>
+            </div>
+          `;
+        });
+      }
+      document.getElementById('dashOthersTotal').textContent = `৳ ${fmtNum(acc.totalOthers, 0)}`;
+
+      renderChart();
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById('dailyMealsChart');
+      if (!ctx) return;
+
+      const labels = [];
+      const lunchData = [];
+      const dinnerData = [];
+
+      const [ay, am, ad] = state.activeDate.split('-').map(Number);
+      const baseDate = new Date(ay, am - 1, ad);
+
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(baseDate);
+        d.setDate(baseDate.getDate() - i);
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        labels.push(`${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`);
+
+        let l = 0, dn = 0;
+        const dayObj = (state.meals && state.meals[iso]) || {};
+        Object.values(dayObj).forEach(e => {
+          l += Number(e.lunch || 0);
+          dn += Number(e.dinner || 0);
+        });
+        lunchData.push(l);
+        dinnerData.push(dn);
+      }
+
+      if (mealsChart) mealsChart.destroy();
+      const textColor = state.theme === 'dark' ? '#94a3b8' : '#475569';
+      const gridColor = state.theme === 'dark' ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.08)';
+
+      mealsChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Lunch', data: lunchData, backgroundColor: '#3b82f6', borderRadius: 6, barPercentage: 0.7 },
+            { label: 'Dinner', data: dinnerData, backgroundColor: '#00e676', borderRadius: 6, barPercentage: 0.7 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: textColor, precision: 0, font: { size: 11 } }, grid: { color: gridColor } }
+          }
+        }
+      });
+    }
+
+    // ==================== ROOMS & MEMBERS ====================
+    function renderRoomsList() {
+      const container = document.getElementById('roomsListContainer');
+      container.innerHTML = '';
+      if (state.rooms.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full glass-card rounded-2xl p-8 text-center space-y-2">
+            <i class="fa-solid fa-door-open text-3xl text-slate-400"></i>
+            <p class="text-sm font-semibold">No rooms added yet</p>
+            <p class="text-xs text-slate-400">Click "+ Add Room" to create your first room (e.g. R-405).</p>
+          </div>
+        `;
+        return;
+      }
+
+      state.rooms.forEach(room => {
+        const count = state.members.filter(m => m.roomId === room.id).length;
+        container.innerHTML += `
+          <div onclick="openRoomDetail('${room.id}')" class="glass-card rounded-2xl p-4 cursor-pointer hover:border-emerald-400/60 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-lg font-bold">
+                <i class="fa-solid fa-door-closed"></i>
+              </div>
+              <div>
+                <h3 class="font-extrabold text-base">${room.name}</h3>
+                <p class="text-xs text-slate-400">${count} Member${count === 1 ? '' : 's'}</p>
+              </div>
+            </div>
+            <i class="fa-solid fa-chevron-right text-slate-400"></i>
+          </div>
+        `;
+      });
+    }
+
+    function handleAddRoom(e) {
+      e.preventDefault();
+      const name = document.getElementById('inputRoomName').value.trim();
+      if (!name) return;
+      state.rooms.push({ id: 'room_' + Date.now(), name });
+      saveState();
+      showToast(`Room "${name}" added`);
+      navigateTo(addRoomReturnView);
+    }
+
+    function renderRoomDetail(acc) {
+      const room = state.rooms.find(r => r.id === currentRoomId);
+      if (!room) { navigateTo('rooms'); return; }
+
+      const roomMembers = acc.memberStats.filter(m => m.roomId === room.id);
+      document.getElementById('roomDetailTitle').textContent = room.name;
+      document.getElementById('roomDetailSubtitle').textContent = `${roomMembers.length} Member${roomMembers.length === 1 ? '' : 's'}`;
+
+      const listEl = document.getElementById('roomMembersList');
+      listEl.innerHTML = '';
+
+      if (roomMembers.length === 0) {
+        listEl.innerHTML = `
+          <div class="glass-card rounded-2xl p-8 text-center space-y-2">
+            <i class="fa-solid fa-users-slash text-3xl text-slate-400"></i>
+            <p class="text-sm font-semibold">No members in ${room.name}</p>
+            <p class="text-xs text-slate-400">Click "+ Add Member" to add a member (e.g. S.A Zia).</p>
+          </div>
+        `;
+        return;
+      }
+
+      roomMembers.forEach(m => {
+        const isPos = m.paidOrGiven >= 0;
+        const todayEntry = (state.meals && state.meals[state.activeDate] && state.meals[state.activeDate][m.id]) || { lunch: 0, dinner: 0 };
+        listEl.innerHTML += `
+          <div onclick="openMemberDetail('${m.id}')" class="glass-card rounded-2xl p-4 cursor-pointer hover:border-emerald-400/60 flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <p class="text-sm sm:text-base font-bold truncate">
+                  <span class="text-emerald-400">${room.name}</span> &rarr; ${m.name} <span class="text-slate-400 font-normal text-xs">— ${m.staffId} (${m.section})</span>
+                </p>
+                <button type="button" onclick="event.stopPropagation(); openMemberDetail('${m.id}')" title="Edit Meals & Member" class="w-7 h-7 rounded-lg bg-sky-500/15 hover:bg-sky-500/30 text-sky-400 flex items-center justify-center text-xs shrink-0 transition">
+                  <i class="fa-solid fa-pen-to-square"></i>
+                </button>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">
+                Today: L ${todayEntry.lunch || 0} / D ${todayEntry.dinner || 0} &bull; Deposit: ৳${fmtNum(m.deposit, 0)} &bull; Total Meal: <strong class="text-slate-200 dark:text-white text-slate-800">${m.totalMeals}</strong>
+              </p>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <span class="px-3 py-1 rounded-xl text-xs sm:text-sm font-extrabold ${isPos ? 'bg-emerald-500/15 text-[#00e676]' : 'bg-red-500/15 text-[#ff6b6b]'}">
+                ${isPos ? '+' : '-'}৳ ${fmtNum(Math.abs(m.paidOrGiven), 2)}
+              </span>
+              <i class="fa-solid fa-chevron-right text-slate-400 text-xs"></i>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function stepMealInput(inputId, delta, triggerPreview = false) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      const current = Number(el.value || 0);
+      el.value = Math.max(0, current + delta);
+      if (triggerPreview) previewMemberMealCalc();
+    }
+
+    function handleAddMember(e) {
+      e.preventDefault();
+      const member = {
+        id: 'mem_' + Date.now(),
+        roomId: currentRoomId,
+        name: document.getElementById('mName').value.trim(),
+        staffId: document.getElementById('mStaffId').value.trim(),
+        designation: document.getElementById('mDesignation').value.trim(),
+        section: document.getElementById('mSection').value.trim(),
+        deposit: Number(document.getElementById('mDeposit').value || 0)
+      };
+      state.members.push(member);
+
+      const initLunch = Math.max(0, Number(document.getElementById('mLunch').value || 0));
+      const initDinner = Math.max(0, Number(document.getElementById('mDinner').value || 0));
+      if (initLunch > 0 || initDinner > 0) {
+        if (!state.meals[state.activeDate]) state.meals[state.activeDate] = {};
+        state.meals[state.activeDate][member.id] = { lunch: initLunch, dinner: initDinner };
+      }
+
+      saveState();
+      showToast(`Member "${member.name}" added`);
+      navigateTo('room-detail');
+    }
+
+    function openDeleteRoomModal() { openModal('deleteRoomModal'); }
+    function confirmDeleteRoom() {
+      state.members = state.members.filter(m => m.roomId !== currentRoomId);
+      state.rooms = state.rooms.filter(r => r.id !== currentRoomId);
+      saveState();
+      closeModal('deleteRoomModal');
+      showToast('Room deleted');
+      navigateTo('rooms');
+    }
+
+    function openDeleteMemberModal() { openModal('deleteMemberModal'); }
+    function confirmDeleteMember() {
+      state.members = state.members.filter(m => m.id !== currentMemberId);
+      saveState();
+      closeModal('deleteMemberModal');
+      showToast('Member deleted');
+      navigateTo('room-detail');
+    }
+
+    // ==================== MEMBER DETAIL & DAILY MEAL ENTRY ====================
+    function renderMemberDetail() {
+      const m = state.members.find(x => x.id === currentMemberId);
+      if (!m) { navigateTo('room-detail'); return; }
+      const room = state.rooms.find(r => r.id === m.roomId);
+
+      document.getElementById('mdRoomBadge').textContent = room ? room.name : '';
+      document.getElementById('mdDisplayName').textContent = m.name;
+      document.getElementById('mdDisplayMeta').textContent = `Staff ID: ${m.staffId} • ${m.designation} • Section: ${m.section}`;
+
+      const isManual = state.mode === 'manual';
+      document.getElementById('memberModeBadge').textContent = isManual ? 'Manual Mode (All Editable)' : 'Auto Mode';
+      document.getElementById('memberModeBadge').className = isManual
+        ? 'px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-400'
+        : 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-400';
+
+      const staticFields = [
+        ['mdName', m.name],
+        ['mdStaffId', m.staffId],
+        ['mdDesignation', m.designation],
+        ['mdSection', m.section],
+        ['mdDeposit', m.deposit]
+      ];
+      staticFields.forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        el.value = val;
+        el.readOnly = !isManual;
+        el.classList.toggle('opacity-70', !isManual);
+      });
+
+      document.getElementById('mdActiveDate').value = state.activeDate;
+
+      const todayEntry = (state.meals && state.meals[state.activeDate] && state.meals[state.activeDate][m.id]) || { lunch: 0, dinner: 0 };
+      document.getElementById('mdLunch').value = todayEntry.lunch || 0;
+      document.getElementById('mdDinner').value = todayEntry.dinner || 0;
+
+      previewMemberMealCalc();
+    }
+
+    function previewMemberMealCalc() {
+      const m = state.members.find(x => x.id === currentMemberId);
+      if (!m) return;
+
+      const newLunch = Math.max(0, Number(document.getElementById('mdLunch').value || 0));
+      const newDinner = Math.max(0, Number(document.getElementById('mdDinner').value || 0));
+      const newDeposit = Math.max(0, Number(document.getElementById('mdDeposit').value || 0));
+
+      const acc = calculateAccounting();
+      const oldToday = (state.meals && state.meals[state.activeDate] && state.meals[state.activeDate][m.id]) || { lunch: 0, dinner: 0 };
+      const oldTodaySum = Number(oldToday.lunch || 0) + Number(oldToday.dinner || 0);
+      const newTodaySum = newLunch + newDinner;
+      const diff = newTodaySum - oldTodaySum;
+
+      const simTotalMeals = Math.max(0, acc.totalMeals + diff);
+      const simMealRate = simTotalMeals > 0 ? acc.totalBazar / simTotalMeals : 0;
+
+      const currentMemberStat = acc.memberStats.find(x => x.id === m.id);
+      const simMemberMeals = Math.max(0, (currentMemberStat ? currentMemberStat.totalMeals : 0) + diff);
+      const simCost = simMemberMeals * simMealRate;
+      const simTotalCost = simCost + acc.othersPerMember;
+      const simBalance = newDeposit - simTotalCost;
+
+      document.getElementById('mdPrevTotalMeal').textContent = simMemberMeals;
+      document.getElementById('mdPrevMealRate').textContent = `৳ ${simMealRate.toFixed(2)}`;
+      document.getElementById('mdPrevCost').textContent = `৳ ${fmtNum(simCost, 2)}`;
+      document.getElementById('mdPrevOthers').textContent = `৳ ${fmtNum(acc.othersPerMember, 2)}`;
+      document.getElementById('mdPrevTotalCost').textContent = `৳ ${fmtNum(simTotalCost, 2)}`;
+
+      const isPos = simBalance >= 0;
+      const balEl = document.getElementById('mdPrevBalance');
+      balEl.textContent = `${isPos ? '+' : '-'}৳ ${fmtNum(Math.abs(simBalance), 2)}`;
+      balEl.className = `text-lg font-extrabold mt-0.5 ${isPos ? 'text-[#00e676]' : 'text-[#ff6b6b]'}`;
+
+      const cardEl = document.getElementById('mdBalanceCard');
+      cardEl.className = isPos
+        ? 'p-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10'
+        : 'p-3 rounded-xl border border-red-500/40 bg-red-500/10';
+    }
+
+    function saveMemberMealEntry() {
+      const m = state.members.find(x => x.id === currentMemberId);
+      if (!m) return;
+
+      if (state.mode === 'manual') {
+        m.name = document.getElementById('mdName').value.trim() || m.name;
+        m.staffId = document.getElementById('mdStaffId').value.trim() || m.staffId;
+        m.designation = document.getElementById('mdDesignation').value.trim() || m.designation;
+        m.section = document.getElementById('mdSection').value.trim() || m.section;
+        m.deposit = Math.max(0, Number(document.getElementById('mdDeposit').value || 0));
+      }
+
+      if (!state.meals[state.activeDate]) state.meals[state.activeDate] = {};
+      state.meals[state.activeDate][m.id] = {
+        lunch: Math.max(0, Number(document.getElementById('mdLunch').value || 0)),
+        dinner: Math.max(0, Number(document.getElementById('mdDinner').value || 0))
+      };
+
+      saveState();
+      showToast(`Saved meal entry for ${m.name}`);
+      navigateTo('room-detail');
+    }
+
+    // ==================== BAZAR & OTHERS ====================
+    function openAddBazarModal() {
+      document.getElementById('addBazarForm').reset();
+      document.getElementById('bzEditId').value = '';
+      document.getElementById('bazarModalTitle').innerHTML = '<i class="fa-solid fa-basket-shopping text-amber-400"></i> Add Bazar Entry';
+      document.getElementById('bzSubmitBtn').textContent = 'Save Bazar';
+      document.getElementById('bzDate').value = state.activeDate;
+      document.getElementById('bzStatus').value = 'Paid';
+      document.getElementById('bzDueAmount').value = 0;
+      document.getElementById('bzDueAmount').disabled = true;
+      openModal('addBazarModal');
+    }
+
+    function openEditBazarModal(id) {
+      const b = state.bazar.find(x => x.id === id);
+      if (!b) return;
+      document.getElementById('bzEditId').value = b.id;
+      document.getElementById('bazarModalTitle').innerHTML = '<i class="fa-solid fa-pen-to-square text-amber-400"></i> Edit Bazar Entry';
+      document.getElementById('bzSubmitBtn').textContent = 'Update Bazar';
+      document.getElementById('bzDate').value = b.date;
+      document.getElementById('bzItem').value = b.item;
+      document.getElementById('bzQty').value = b.qty || '';
+      document.getElementById('bzRate').value = b.rate || '';
+      document.getElementById('bzTotal').value = b.total;
+
+      const dueVal = b.dueAmount !== undefined ? Number(b.dueAmount || 0) : (b.status === 'Due' ? Number(b.total || 0) : 0);
+      const isDue = dueVal > 0;
+      document.getElementById('bzStatus').value = isDue ? 'Due' : 'Paid';
+      document.getElementById('bzDueAmount').value = dueVal;
+      document.getElementById('bzDueAmount').disabled = !isDue;
+      openModal('addBazarModal');
+    }
+
+    function autoCalcBazarTotal() {
+      const qtyStr = document.getElementById('bzQty').value.trim();
+      const rate = Number(document.getElementById('bzRate').value || 0);
+      const qtyNum = parseFloat(qtyStr);
+      if (!isNaN(qtyNum) && qtyNum > 0 && rate > 0) {
+        document.getElementById('bzTotal').value = Math.round(qtyNum * rate);
+        syncDueAmountField();
+      }
+    }
+
+    function handleBazarStatusChange() {
+      const status = document.getElementById('bzStatus').value;
+      const dueEl = document.getElementById('bzDueAmount');
+      const total = Number(document.getElementById('bzTotal').value || 0);
+      if (status === 'Paid') {
+        dueEl.value = 0;
+        dueEl.disabled = true;
+      } else {
+        dueEl.disabled = false;
+        if (!Number(dueEl.value)) dueEl.value = total;
+      }
+    }
+
+    function syncDueAmountField() {
+      const status = document.getElementById('bzStatus').value;
+      const dueEl = document.getElementById('bzDueAmount');
+      const total = Number(document.getElementById('bzTotal').value || 0);
+      if (status === 'Due' && Number(dueEl.value) > total) {
+        dueEl.value = total;
+      }
+    }
+
+    function handleSaveBazar(e) {
+      e.preventDefault();
+      const editId = document.getElementById('bzEditId').value;
+      const total = Math.max(0, Number(document.getElementById('bzTotal').value || 0));
+      let status = document.getElementById('bzStatus').value;
+      let dueAmount = 0;
+
+      if (status === 'Due') {
+        const rawDue = document.getElementById('bzDueAmount').value;
+        dueAmount = rawDue === '' ? total : Math.max(0, Number(rawDue));
+        if (dueAmount > total) {
+          showToast('Due amount cannot exceed Total amount');
+          return;
+        }
+        if (dueAmount === 0) status = 'Paid';
+      }
+
+      const payload = {
+        id: editId || ('bz_' + Date.now()),
+        date: document.getElementById('bzDate').value,
+        item: document.getElementById('bzItem').value.trim(),
+        qty: document.getElementById('bzQty').value.trim(),
+        rate: document.getElementById('bzRate').value ? Number(document.getElementById('bzRate').value) : '',
+        total,
+        dueAmount,
+        status: dueAmount > 0 ? 'Due' : 'Paid'
+      };
+
+      if (editId) {
+        const idx = state.bazar.findIndex(b => b.id === editId);
+        if (idx !== -1) state.bazar[idx] = payload;
+        showToast('Bazar entry updated');
+      } else {
+        state.bazar.push(payload);
+        showToast('Bazar entry added');
+      }
+
+      saveState();
+      closeModal('addBazarModal');
+      renderAll();
+    }
+
+    function setBazarFilter(val) {
+      bazarFilter = val;
+      ['All', 'Paid', 'Due'].forEach(f => {
+        const btn = document.getElementById(`bazarFilter${f}`);
+        btn.className = f === val
+          ? 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-500 text-slate-950'
+          : 'px-3.5 py-1.5 rounded-full text-xs font-bold themed-input';
+      });
+      renderBazarTable();
+    }
+
+    function renderBazarTable() {
+      const acc = calculateAccounting();
+      const tbody = document.getElementById('bazarTableBody');
+      tbody.innerHTML = '';
+
+      const rows = state.bazar.slice().reverse().filter(b => {
+        const due = b.dueAmount !== undefined ? Number(b.dueAmount || 0) : (b.status === 'Due' ? Number(b.total || 0) : 0);
+        const st = due > 0 ? 'Due' : 'Paid';
+        return bazarFilter === 'All' || st === bazarFilter;
+      });
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">No bazar entries found</td></tr>`;
+      } else {
+        rows.forEach(b => {
+          const tot = Number(b.total || 0);
+          const due = b.dueAmount !== undefined ? Number(b.dueAmount || 0) : (b.status === 'Due' ? tot : 0);
+          const paid = Math.max(0, tot - due);
+          const isDue = due > 0;
+          tbody.innerHTML += `
+            <tr class="hover:bg-slate-500/5">
+              <td class="py-3 px-4">${b.date}</td>
+              <td class="py-3 px-4 font-semibold">${b.item}</td>
+              <td class="py-3 px-4">${b.qty || '-'}</td>
+              <td class="py-3 px-4 text-right">${b.rate ? '৳ ' + fmtNum(b.rate, 0) : '-'}</td>
+              <td class="py-3 px-4 text-right font-bold text-amber-400">৳ ${fmtNum(tot, 0)}</td>
+              <td class="py-3 px-4 text-right text-emerald-400">৳ ${fmtNum(paid, 0)}</td>
+              <td class="py-3 px-4 text-right ${isDue ? 'text-[#ff6b6b] font-bold' : 'text-slate-400'}">৳ ${fmtNum(due, 0)}</td>
+              <td class="py-3 px-4 text-center">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${isDue ? 'bg-red-500/20 text-[#ff6b6b]' : 'bg-emerald-500/20 text-[#00e676]'}">
+                  ${isDue ? 'Due (বাকি)' : 'Paid'}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-right space-x-1.5">
+                ${isDue ? `<button onclick="markBazarPaid('${b.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Mark Paid</button>` : ''}
+                <button onclick="openEditBazarModal('${b.id}')" title="Edit Bazar" class="px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/30 text-sky-400 text-xs"><i class="fa-solid fa-pen-to-square"></i></button>
+                <button onclick="deleteBazar('${b.id}')" title="Delete Bazar" class="px-2 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-[#ff6b6b] text-xs"><i class="fa-solid fa-trash"></i></button>
+              </td>
+            </tr>
+          `;
+        });
+      }
+
+      // Cash in Hand & Due Accounting Bar
+      const cashEl = document.getElementById('bazarCashInHand');
+      const isCashPos = acc.cashInHand >= 0;
+      cashEl.textContent = `${isCashPos ? '' : '-'}৳ ${fmtNum(Math.abs(acc.cashInHand), 0)}`;
+      cashEl.className = `text-xl sm:text-2xl font-extrabold ${isCashPos ? 'text-[#00e676]' : 'text-[#ff6b6b]'}`;
+
+      const dueBadge = document.getElementById('bazarDueBadge');
+      if (acc.totalDueBazar > 0) {
+        dueBadge.textContent = `-৳ ${fmtNum(acc.totalDueBazar, 0)} (Due)`;
+        dueBadge.classList.remove('hidden');
+      } else {
+        dueBadge.classList.add('hidden');
+      }
+
+      document.getElementById('bazarBarTotal').textContent = `৳ ${fmtNum(acc.totalBazar, 0)}`;
+      document.getElementById('bazarBarPaid').textContent = `৳ ${fmtNum(acc.totalPaidBazar, 0)}`;
+    }
+
+    function markBazarPaid(id) {
+      const item = state.bazar.find(b => b.id === id);
+      if (item) {
+        item.dueAmount = 0;
+        item.status = 'Paid';
+        saveState();
+        renderAll();
+        showToast('Marked as Paid & deducted from Cash in Hand');
+      }
+    }
+
+    function deleteBazar(id) {
+      state.bazar = state.bazar.filter(b => b.id !== id);
+      saveState();
+      renderAll();
+      showToast('Bazar entry deleted');
+    }
+
+    function handleAddOther(e) {
+      e.preventDefault();
+      state.others.push({
+        id: 'oth_' + Date.now(),
+        reason: document.getElementById('othReason').value.trim(),
+        amount: Number(document.getElementById('othAmount').value || 0)
+      });
+      saveState();
+      document.getElementById('addOtherForm').reset();
+      closeModal('addOtherModal');
+      renderAll();
+      showToast('Other expense added');
+    }
+
+    function deleteOther(id) {
+      state.others = state.others.filter(o => o.id !== id);
+      saveState();
+      renderAll();
+      showToast('Expense removed');
+    }
+
+    // ==================== REPORTS & PREVIOUS SAVED FILES ====================
+    function renderReports(acc) {
+      const tbody = document.getElementById('reportsTableBody');
+      tbody.innerHTML = '';
+
+      if (acc.memberStats.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="12" class="py-8 text-center text-slate-400">No members added yet</td></tr>`;
+      } else {
+        acc.memberStats.forEach(m => {
+          const isPos = m.paidOrGiven >= 0;
+          tbody.innerHTML += `
+            <tr class="hover:bg-slate-500/5">
+              <td class="py-2.5 px-3 font-bold text-emerald-400">${m.roomNo}</td>
+              <td class="py-2.5 px-3 font-semibold">${m.name}</td>
+              <td class="py-2.5 px-3 text-slate-400">${m.staffId}</td>
+              <td class="py-2.5 px-3">${m.designation}</td>
+              <td class="py-2.5 px-3">${m.section}</td>
+              <td class="py-2.5 px-3 text-right">৳ ${fmtNum(m.deposit, 0)}</td>
+              <td class="py-2.5 px-3 text-center font-bold">${m.totalMeals}</td>
+              <td class="py-2.5 px-3 text-right">৳ ${m.mealRate.toFixed(2)}</td>
+              <td class="py-2.5 px-3 text-right">৳ ${fmtNum(m.cost, 2)}</td>
+              <td class="py-2.5 px-3 text-right text-cyan-400">৳ ${fmtNum(m.others, 2)}</td>
+              <td class="py-2.5 px-3 text-right font-semibold">৳ ${fmtNum(m.totalCost, 2)}</td>
+              <td class="py-2.5 px-3 text-right font-extrabold ${isPos ? 'text-[#00e676]' : 'text-[#ff6b6b]'}">
+                ${isPos ? '+' : '-'}৳ ${fmtNum(Math.abs(m.paidOrGiven), 2)}
+              </td>
+            </tr>
+          `;
+        });
+      }
+
+      document.getElementById('repSumTotalMeal').textContent = acc.totalMeals;
+      document.getElementById('repSumTotalMealCost').textContent = `৳ ${fmtNum(acc.totalMealCost, 2)}`;
+      document.getElementById('repSumOthers').textContent = `৳ ${fmtNum(acc.totalOthers, 2)}`;
+      document.getElementById('repSumTotalCost').textContent = `৳ ${fmtNum(acc.grandTotalCost, 2)}`;
+      document.getElementById('repSumMealRate').textContent = `৳ ${acc.currentMealRate.toFixed(2)}`;
+
+      renderSavedFilesList();
+    }
+
+    function setFileFilter(type) {
+      fileFilter = type;
+      ['All', 'PDF', 'EXCEL'].forEach(t => {
+        const btn = document.getElementById(`filterFile${t}`);
+        if (!btn) return;
+        btn.className = t === type
+          ? 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500 text-slate-950'
+          : 'px-3 py-1 rounded-full text-xs font-semibold themed-input';
+      });
+      renderSavedFilesList();
+    }
+
+    function renderSavedFilesList() {
+      const container = document.getElementById('savedReportsContainer');
+      const badge = document.getElementById('savedFilesCountBadge');
+      if (!container) return;
+
+      const allFiles = state.savedFiles || [];
+      if (badge) badge.textContent = allFiles.length;
+
+      const q = (document.getElementById('fileSearchInput')?.value || '').toLowerCase();
+      const filtered = allFiles
+        .slice()
+        .reverse()
+        .filter(f => fileFilter === 'All' || f.fileType === fileFilter)
+        .filter(f => f.fileName.toLowerCase().includes(q) || (f.reportDate || '').includes(q) || (f.source || '').toLowerCase().includes(q));
+
+      container.innerHTML = '';
+      if (filtered.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 py-6 text-center">No saved files yet. Download a PDF or Excel report, or wait for the 12:00 AM auto-save.</p>`;
+        return;
+      }
+
+      filtered.forEach(file => {
+        const isPdf = file.fileType === 'PDF';
+        const isAuto = (file.source || '').includes('Auto');
+        container.innerHTML += `
+          <div class="p-3.5 rounded-xl themed-input flex flex-wrap items-center justify-between gap-3 hover:border-emerald-400/40 transition">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0 ${isPdf ? 'bg-red-500/15 text-red-400 border border-red-500/30' : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'}">
+                <i class="fa-solid ${isPdf ? 'fa-file-pdf' : 'fa-file-excel'}"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <p class="text-xs sm:text-sm font-bold truncate">${file.fileName}</p>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isPdf ? 'bg-red-500/20 text-red-400' : 'bg-emerald-500/20 text-emerald-400'}">${file.fileType}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isAuto ? 'bg-purple-500/20 text-purple-400' : 'bg-amber-500/20 text-amber-400'}">${file.source || 'Manual'}</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">
+                  ${file.reportDate} &bull; ${file.savedAt} &bull; Meals: ${file.summary.totalMeals} &bull; Rate: ৳${Number(file.summary.currentMealRate || 0).toFixed(2)}
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="openFileViewer('${file.id}')" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-1">
+                <i class="fa-solid fa-eye"></i> View
+              </button>
+              <button onclick="downloadSavedFile('${file.id}')" class="px-3 py-1.5 rounded-lg ${isPdf ? 'bg-red-600 hover:bg-red-500' : 'bg-emerald-600 hover:bg-emerald-500'} text-white text-xs font-semibold flex items-center gap-1">
+                <i class="fa-solid fa-download"></i> Download
+              </button>
+              <button onclick="openDeleteFileModal('${file.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-[#ff6b6b] text-xs" title="Delete">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function openDeleteFileModal(fileId) {
+      pendingDeleteFileId = fileId;
+      const f = (state.savedFiles || []).find(x => x.id === fileId);
+      document.getElementById('deleteFileModalDesc').textContent = f
+        ? `Remove "${f.fileName}" from Previous Saved Files?`
+        : 'Remove this file from Previous Saved Files?';
+      openModal('deleteFileModal');
+    }
+
+    function confirmDeleteSavedFile() {
+      if (!pendingDeleteFileId) return;
+      state.savedFiles = (state.savedFiles || []).filter(f => f.id !== pendingDeleteFileId);
+      pendingDeleteFileId = null;
+      saveState();
+      closeModal('deleteFileModal');
+      renderSavedFilesList();
+      showToast('Saved file deleted');
+    }
+
+    // ==================== SNAPSHOT, PDF & EXCEL EXPORTS ====================
+    function buildFileSnapshot(fileType, sourceLabel = 'Manual', overrideDate = null) {
+      const acc = calculateAccounting();
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const reportDate = overrideDate || state.activeDate;
+      const ext = fileType === 'PDF' ? 'pdf' : 'xlsx';
+      const fileName = `NAR_Dinex_Report_${reportDate}_${hh}-${mm}.${ext}`;
+
+      return {
+        id: 'file_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        fileName,
+        fileType,
+        savedAt: timeStr,
+        reportDate,
+        source: sourceLabel,
+        summary: {
+          totalRooms: acc.totalRooms,
+          totalMembers: acc.totalMembers,
+          totalDeposit: acc.totalDeposit,
+          totalBazar: acc.totalBazar,
+          totalMeals: acc.totalMeals,
+          totalMealCost: acc.totalMealCost,
+          totalOthers: acc.totalOthers,
+          grandTotalCost: acc.grandTotalCost,
+          currentMealRate: acc.currentMealRate
+        },
+        memberRows: JSON.parse(JSON.stringify(acc.memberStats)),
+        bazarRows: JSON.parse(JSON.stringify(state.bazar))
+      };
+    }
+
+    function generateJsPdfDoc(snapshot) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF('l', 'pt', 'a4');
+      const { reportDate, summary, memberRows } = snapshot;
+
+      doc.setFontSize(16);
+      doc.setTextColor(4, 120, 87);
+      doc.text('NAR Dinex — Dining Management System', 40, 38);
+
+      doc.setFontSize(10);
+      doc.setTextColor(80);
+      doc.text(`Report Date: ${reportDate}  |  Saved: ${snapshot.savedAt} (${snapshot.source})`, 40, 54);
+
+      doc.autoTable({
+        startY: 66,
+        head: [['Room No', 'Name', 'Staff ID', 'Designation', 'Section', 'Deposit', 'Total Meal', 'Meal Rate', 'Cost', 'Others', 'Total Cost', 'Paid or Given']],
+        body: memberRows.map(m => [
+          m.roomNo,
+          m.name,
+          m.staffId,
+          m.designation,
+          m.section,
+          fmtNum(m.deposit, 0),
+          m.totalMeals,
+          Number(m.mealRate || 0).toFixed(2),
+          fmtNum(m.cost, 2),
+          fmtNum(m.others, 2),
+          fmtNum(m.totalCost, 2),
+          `${m.paidOrGiven >= 0 ? '+' : '-'}${fmtNum(Math.abs(m.paidOrGiven), 2)}`
+        ]),
+        theme: 'grid',
+        styles: { fontSize: 8.5, cellPadding: 4 },
+        headStyles: { fillColor: [6, 95, 70] }
+      });
+
+      const sumY = doc.lastAutoTable.finalY + 18;
+      doc.autoTable({
+        startY: sumY,
+        head: [['Total Meal', 'Total Meal Cost (BDT)', 'Others (BDT)', 'Total Cost (BDT)', 'Meal Rate (BDT)']],
+        body: [[
+          summary.totalMeals,
+          fmtNum(summary.totalMealCost, 2),
+          fmtNum(summary.totalOthers, 2),
+          fmtNum(summary.grandTotalCost, 2),
+          Number(summary.currentMealRate || 0).toFixed(2)
+        ]],
+        theme: 'grid',
+        styles: { fontSize: 9.5, fontStyle: 'bold', halign: 'center' },
+        headStyles: { fillColor: [15, 118, 110] }
+      });
+
+      return doc;
+    }
+
+    function generateExcelWorkbook(snapshot) {
+      const { summary, memberRows, bazarRows } = snapshot;
+      const wb = XLSX.utils.book_new();
+
+      const headers = ['Room No', 'Name', 'Staff ID', 'Designation', 'Section', 'Deposit', 'Total Meal', 'Meal Rate', 'Cost', 'Others', 'Total Cost', 'Paid or Given'];
+      const aoa = [headers];
+
+      memberRows.forEach(m => {
+        aoa.push([
+          m.roomNo,
+          m.name,
+          m.staffId,
+          m.designation,
+          m.section,
+          m.deposit,
+          m.totalMeals,
+          Number(Number(m.mealRate || 0).toFixed(2)),
+          Number(Number(m.cost || 0).toFixed(2)),
+          Number(Number(m.others || 0).toFixed(2)),
+          Number(Number(m.totalCost || 0).toFixed(2)),
+          `${m.paidOrGiven >= 0 ? '+' : '-'}${Math.abs(m.paidOrGiven).toFixed(2)}`
+        ]);
+      });
+
+      aoa.push([]);
+      aoa.push(['Total Meal', summary.totalMeals]);
+      aoa.push(['Total Meal Cost', Number(Number(summary.totalMealCost || 0).toFixed(2))]);
+      aoa.push(['Others', Number(Number(summary.totalOthers || 0).toFixed(2))]);
+      aoa.push(['Total Cost', Number(Number(summary.grandTotalCost || 0).toFixed(2))]);
+      aoa.push(['Meal Rate', Number(Number(summary.currentMealRate || 0).toFixed(2))]);
+
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Member Accounting');
+
+      const bazarData = (bazarRows || []).map(b => ({
+        Date: b.date,
+        Item: b.item,
+        Quantity: b.qty || '',
+        Rate: b.rate || '',
+        'Total Amount': b.total,
+        'Due Amount': b.dueAmount || 0,
+        Status: b.status
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(bazarData), 'Bazar Ledger');
+
+      return wb;
+    }
+
+    function exportPDF() {
+      const snapshot = buildFileSnapshot('PDF', 'Manual');
+      generateJsPdfDoc(snapshot).save(snapshot.fileName);
+
+      state.savedFiles.push(snapshot);
+      saveState();
+      if (currentView === 'reports') renderSavedFilesList();
+      showToast('PDF downloaded & saved to Previous Files!', () => openFileViewer(snapshot.id));
+    }
+
+    function exportExcel() {
+      const snapshot = buildFileSnapshot('EXCEL', 'Manual');
+      XLSX.writeFile(generateExcelWorkbook(snapshot), snapshot.fileName);
+
+      state.savedFiles.push(snapshot);
+      saveState();
+      if (currentView === 'reports') renderSavedFilesList();
+      showToast('Excel downloaded & saved to Previous Files!', () => openFileViewer(snapshot.id));
+    }
+
+    function downloadSavedFile(fileId) {
+      const file = (state.savedFiles || []).find(f => f.id === fileId);
+      if (!file) return;
+      if (file.fileType === 'PDF') {
+        generateJsPdfDoc(file).save(file.fileName);
+      } else {
+        XLSX.writeFile(generateExcelWorkbook(file), file.fileName);
+      }
+      showToast(`Downloaded ${file.fileName}`);
+    }
+
+    // ==================== IN-APP FILE VIEWER ====================
+    function openFileViewer(fileId) {
+      const file = (state.savedFiles || []).find(f => f.id === fileId);
+      if (!file) return;
+      activeViewedFileId = fileId;
+
+      const isPdf = file.fileType === 'PDF';
+      const badge = document.getElementById('viewerTypeBadge');
+      badge.textContent = file.fileType;
+      badge.className = isPdf
+        ? 'px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-red-500/20 text-red-400 border border-red-500/35'
+        : 'px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/35';
+
+      document.getElementById('viewerFileName').textContent = file.fileName;
+      document.getElementById('viewerFileMeta').textContent = `Report Date: ${file.reportDate} • Saved at ${file.savedAt} • ${file.source}`;
+      document.getElementById('viewerDate').textContent = file.reportDate;
+      document.getElementById('viewerSavedAt').textContent = file.savedAt;
+      document.getElementById('viewerSource').textContent = file.source;
+
+      const tbody = document.getElementById('viewerMembersBody');
+      tbody.innerHTML = '';
+      if (!file.memberRows || file.memberRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="12" class="py-5 text-center text-slate-400">No member records in this snapshot</td></tr>`;
+      } else {
+        file.memberRows.forEach(m => {
+          const isPos = m.paidOrGiven >= 0;
+          tbody.innerHTML += `
+            <tr class="even:bg-slate-50">
+              <td class="py-1.5 px-2 font-bold text-emerald-800">${m.roomNo}</td>
+              <td class="py-1.5 px-2 font-semibold">${m.name}</td>
+              <td class="py-1.5 px-2 text-slate-600">${m.staffId}</td>
+              <td class="py-1.5 px-2">${m.designation}</td>
+              <td class="py-1.5 px-2">${m.section}</td>
+              <td class="py-1.5 px-2 text-right">৳${fmtNum(m.deposit, 0)}</td>
+              <td class="py-1.5 px-2 text-center font-bold">${m.totalMeals}</td>
+              <td class="py-1.5 px-2 text-right">৳${Number(m.mealRate || 0).toFixed(2)}</td>
+              <td class="py-1.5 px-2 text-right">৳${fmtNum(m.cost, 2)}</td>
+              <td class="py-1.5 px-2 text-right">৳${fmtNum(m.others, 2)}</td>
+              <td class="py-1.5 px-2 text-right font-semibold">৳${fmtNum(m.totalCost, 2)}</td>
+              <td class="py-1.5 px-2 text-right font-extrabold ${isPos ? 'text-emerald-700 bg-emerald-50' : 'text-red-600 bg-red-50'}">
+                ${isPos ? '+' : '-'}৳${fmtNum(Math.abs(m.paidOrGiven), 2)}
+              </td>
+            </tr>
+          `;
+        });
+      }
+
+      const s = file.summary;
+      document.getElementById('viewerSummaryBlock').innerHTML = `
+        <div class="p-2.5 rounded-lg bg-white border border-slate-200"><p class="text-[10px] text-slate-500">Total Meal</p><p class="text-sm font-extrabold text-slate-800">${s.totalMeals}</p></div>
+        <div class="p-2.5 rounded-lg bg-white border border-slate-200"><p class="text-[10px] text-slate-500">Total Meal Cost</p><p class="text-sm font-extrabold text-amber-700">৳${fmtNum(s.totalMealCost, 2)}</p></div>
+        <div class="p-2.5 rounded-lg bg-white border border-slate-200"><p class="text-[10px] text-slate-500">Others</p><p class="text-sm font-extrabold text-cyan-700">৳${fmtNum(s.totalOthers, 2)}</p></div>
+        <div class="p-2.5 rounded-lg bg-white border border-slate-200"><p class="text-[10px] text-slate-500">Total Cost</p><p class="text-sm font-extrabold text-slate-800">৳${fmtNum(s.grandTotalCost, 2)}</p></div>
+        <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-300"><p class="text-[10px] text-emerald-700 font-semibold">Meal Rate</p><p class="text-sm font-extrabold text-emerald-700">৳${Number(s.currentMealRate || 0).toFixed(2)}</p></div>
+      `;
+
+      navigateTo('file-viewer');
+    }
+
+    function downloadCurrentViewedFile() {
+      if (activeViewedFileId) downloadSavedFile(activeViewedFileId);
+    }
+
+    // ==================== MIDNIGHT (12:00 AM) AUTO-SAVE & AUTO-RESET ====================
+    function runMidnightAutoSaveAndReset() {
+      const realToday = getTodayISO();
+      if (state.activeDate && state.activeDate < realToday) {
+        const previousDate = state.activeDate;
+        const alreadySaved = (state.savedFiles || []).some(
+          f => f.reportDate === previousDate && f.source === 'Auto-Saved 12:00 AM'
+        );
+
+        if (!alreadySaved && (state.rooms.length > 0 || state.members.length > 0)) {
+          const snapshot = buildFileSnapshot('PDF', 'Auto-Saved 12:00 AM', previousDate);
+          state.savedFiles.push(snapshot);
+        }
+
+        state.activeDate = realToday;
+        saveState();
+        renderAll();
+        showToast(`12:00 AM Auto-Save completed for ${previousDate}. New day started!`);
+      }
+    }
+
+    // ==================== SETTINGS: BACKUP / RESTORE / CLEAR ====================
+    function backupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `NAR_Dinex_Backup_${state.activeDate}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON backup downloaded');
+    }
+
+    function restoreJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          state = { ...createEmptyState(), ...parsed };
+          saveState();
+          applyTheme();
+          renderAll();
+          showToast('Backup restored successfully');
+        } catch (err) {
+          showToast('Invalid JSON backup file');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function confirmResetAllData() {
+      state = createEmptyState();
+      saveState();
+      closeModal('resetAllModal');
+      applyTheme();
+      navigateTo('dashboard');
+      showToast('All data cleared');
+    }
+
+    // ==================== MODALS & TOAST ====================
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function showToast(msg, actionCallback = null) {
+      const box = document.getElementById('toastBox');
+      const btn = document.getElementById('toastActionBtn');
+      document.getElementById('toastMessage').textContent = msg;
+
+      if (actionCallback) {
+        btn.classList.remove('hidden');
+        btn.onclick = () => { actionCallback(); box.classList.add('hidden'); };
+      } else {
+        btn.classList.add('hidden');
+      }
+
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('hidden'), 4000);
+    }
+
+    // ==================== INITIALIZATION ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      runMidnightAutoSaveAndReset();
+      renderAll();
+      setInterval(runMidnightAutoSaveAndReset, 30000);
+    });
+  </script>
+</body>
+</html>
